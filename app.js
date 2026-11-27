@@ -240,7 +240,7 @@ function faceMini(ok){
 function render(){
   renderTop();
   if(!state.name){ view = 'onb'; return renderOnboarding(); }
-  if(view === 'lesson' && run) return renderLesson();
+  if(view === 'lesson' && run){ if(run.stage === 'theory') return renderTheory(); return renderLesson(); }
   if(view === 'result' && run) return renderResult();
   view = 'home';
   renderHome();
@@ -362,7 +362,7 @@ function startLesson(cid, idx){
   state.energy -= 1;
   if(wasFull) state.energyAt = Date.now();
   saveState();
-  run = {cid:cid, idx:idx, ti:0, right:0, wrong:0, checked:false, correctNow:false, picked:null, answer:'', mErr:0, selL:null, matched:{}, matchedR:{}, order:[], pool:[]};
+  run = {cid:cid, idx:idx, stage:'theory', ti:0, right:0, wrong:0, checked:false, correctNow:false, picked:null, answer:'', mErr:0, selL:null, matched:{}, matchedR:{}, order:[], pool:[]};
   beginTask();
   view = 'lesson';
   sTap();
@@ -405,6 +405,44 @@ function footerHTML(){
   }
   h += '</div>';
   return h;
+}
+function theoryOf(cid, idx){
+  if(typeof THEORY === 'undefined' || !THEORY) return null;
+  return THEORY[cid + ':' + idx] || null;
+}
+function charDock(){
+  var who = COURSE_WHO[run.cid], pp = PEOPLE[who];
+  var h = '<div class="charDock">';
+  h += '<button class="cdBtn" data-act="theory" aria-label="Теория"><span class="cdAva">' + personSVG(who) + '</span><span class="cdQ">?</span></button>';
+  h += '<span class="cdName">' + esc(pp.name) + '</span>';
+  h += '</div>';
+  return h;
+}
+function renderTheory(){
+  var c = courseById(run.cid), l = c.lessons[run.idx];
+  var who = COURSE_WHO[c.id], pp = PEOPLE[who], th = theoryOf(run.cid, run.idx);
+  var h = '<div class="theory">';
+  h += '<div class="thTop"><button class="closeX" data-act="exit">✕</button>';
+  h += '<span class="thBadge">Теория · урок ' + (run.idx + 1) + '</span></div>';
+  h += '<div class="thHero"><div class="thAva">' + personSVG(who) + '</div>';
+  h += '<div class="thSay"><b>' + esc(pp.name) + '</b><span>' + esc(pp.hi) + '</span></div></div>';
+  h += '<p class="thCourse">' + esc(c.name) + '</p>';
+  h += '<h2 class="thTitle">' + esc(l.t) + '</h2>';
+  if(th){
+    h += '<p class="thLead">' + esc(th.lead) + '</p>';
+    h += '<ul class="thList">';
+    th.bullets.forEach(function(b){ h += '<li>' + esc(b) + '</li>'; });
+    h += '</ul>';
+    h += '<div class="thRule"><span>Запомни</span><b>' + esc(th.rule) + '</b></div>';
+    if(th.ex) h += '<div class="thEx"><span>Пример</span><p>' + esc(th.ex) + '</p></div>';
+  } else {
+    h += '<p class="thLead">Сейчас разберём тему и сразу проверим на заданиях.</p>';
+  }
+  h += '<div class="thHint">Дальше — 4 задания. Можно ошибаться: разбор будет после каждого.</div>';
+  h += '<div class="footerBar"><button class="btn green" data-act="toTasks">Понятно, к заданиям</button></div>';
+  h += '</div>';
+  screen(h);
+  window.scrollTo(0, 0);
 }
 function renderLesson(){
   var c = courseById(run.cid), l = c.lessons[run.idx], t = curTask();
@@ -456,6 +494,7 @@ function renderLesson(){
     });
     h += '</div>';
   }
+  h += charDock();
   h += '<div class="footerBar" id="footer">' + footerHTML() + '</div>';
   screen(h);
   var inp = $('#ansInp');
@@ -612,6 +651,8 @@ document.addEventListener('click', function(e){
     if(o2) o2.used = false;
     sTap(); renderLesson(); return;
   }
+  if(act === 'toTasks'){ if(!run) return; run.stage = 'tasks'; beginTask(); sTap(); render(); window.scrollTo(0, 0); return; }
+  if(act === 'theory'){ if(!run) return; run.stage = 'theory'; sTap(); render(); return; }
   if(act === 'check'){ checkAnswer(); return; }
   if(act === 'next'){ nextTask(); return; }
   if(act === 'exit'){ run = null; view = 'home'; render(); window.scrollTo(0, 0); return; }
