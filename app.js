@@ -17,6 +17,15 @@ var PEOPLE = {
     hi:'Тут можно ошибаться. Правда.', ok:'Ты очень внимательна к себе.', bad:'Это не провал, это опыт.'}
 };
 
+var CHAPTERS = {
+  ru:['Буквы и правила','Глагол и части речи','Синтаксис и текст'],
+  lit:['Фольклор и басни','Поэты и прозаики','Анализ и отзыв'],
+  math:['Числа и действия','Геометрия и движение','Пропорции и степени'],
+  en:['Основы','Времена и сравнения','Планы и порядок слов'],
+  bio:['Клетка и царства','Организм человека','Экосистемы'],
+  geo:['Карта и масштаб','Планета и климат','Зоны и вода'],
+  soft:['Я и эмоции','Общение и границы','Планы и устойчивость']
+};
 var COURSE_WHO = {ru:'masha', lit:'masha', math:'denis', en:'julia', bio:'sasha', geo:'ivan', soft:'larisa'};
 
 /* ---------- state ---------- */
@@ -318,9 +327,17 @@ function renderHome(){
   h += '<div class="sectionTitle"><h2>' + c.emoji + ' ' + esc(c.name) + '</h2>';
   h += '<span class="more">' + courseDone(c.id) + '/' + c.lessons.length + '</span></div>';
   h += '<div class="tree">';
+  var chap = CHAPTERS[c.id] || [];
   c.lessons.forEach(function(l, i){
     var done = lessonDone(c.id, i), un = isUnlocked(c.id, i);
-    if(i > 0) h += '<div class="link' + (lessonDone(c.id, i - 1) ? ' done' : '') + '"></div>';
+    if(i % 5 === 0){
+      var cTitle = chap[i / 5] || ('Глава ' + (i / 5 + 1));
+      var cDone = 0;
+      for(var k = i; k < Math.min(i + 5, c.lessons.length); k++){ if(lessonDone(c.id, k)) cDone++; }
+      h += '<div class="chapHead"><span class="chapNum">' + (i / 5 + 1) + '</span>';
+      h += '<div><b>' + esc(cTitle) + '</b><i>' + cDone + ' / ' + Math.min(5, c.lessons.length - i) + ' пройдено</i></div></div>';
+    }
+    if(i > 0 && i % 5 !== 0) h += '<div class="link' + (lessonDone(c.id, i - 1) ? ' done' : '') + '"></div>';
     h += '<div class="nodeWrap"><button class="nodeBtn" data-act="lesson" data-id="' + c.id + '" data-i="' + i + '">';
     h += '<div class="node' + (done ? ' done' : (un ? ' open' : ' locked')) + '">';
     if(!un) h += '<span class="lock">🔒</span>';
