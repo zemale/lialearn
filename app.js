@@ -1,0 +1,646 @@
+/* LiaLearn — app (v2) */
+var KEY = 'lialearn_v1';
+var ENERGY_MAX = 5, ENERGY_MS = 5 * 60 * 1000;
+
+var PEOPLE = {
+  masha: {name:'Маша', age:13, role:'Русский язык и литература', emoji:'📖', skin:'#F9DCC0', hair:'#8C4B2C', shirt:'#E96B7C', bg:'#FFE9EC', hairStyle:'wavy', acc:'beret',
+    hi:'Я как раз дочитываю главу. Начнём?', ok:'Вот это слог!', bad:'Ничего, перечитаем вместе.'},
+  denis: {name:'Денис', age:14, role:'Математика', emoji:'➗', skin:'#F1CBA2', hair:'#4A3225', shirt:'#5FAE79', bg:'#E6F6EA', hairStyle:'short', acc:'glasses',
+    hi:'Сначала формулы, потом всё остальное.', ok:'Логично. Я проверял.', bad:'Стоп. Разберём по шагам.'},
+  sasha: {name:'Саша', age:13, role:'Биология', emoji:'🌿', skin:'#F7D2B4', hair:'#C9925A', shirt:'#3FB3B8', bg:'#E2F7F8', hairStyle:'pony', acc:'ears',
+    hi:'Фикус уже готов слушать. Поехали!', ok:'Даже фикус впечатлён.', bad:'Ничего, черви тоже путаются.'},
+  julia: {name:'Джулия', age:14, role:'Английский', emoji:'🇬🇧', skin:'#FBE0CA', hair:'#D9A34E', shirt:'#4E8FD6', bg:'#E4F0FF', hairStyle:'bob', acc:'flag',
+    hi:'Hi! Как сказать... начнём?', ok:'Perfect! Молодец!', bad:'Окей, ещё раз вместе.'},
+  ivan: {name:'Иван', age:15, role:'География', emoji:'🗺', skin:'#EBC196', hair:'#5B3A22', shirt:'#E0A64B', bg:'#FFF3DF', hairStyle:'short', acc:'cap',
+    hi:'Я карту нарисовал по памяти. Сверим?', ok:'Точно по компасу!', bad:'Бывает. Карты тоже врут.'},
+  larisa:{name:'Лариса Евгеньевна', age:34, role:'Мягкие навыки', emoji:'💬', skin:'#F6D8C2', hair:'#6A4432', shirt:'#9B7DF0', bg:'#EFE9FF', hairStyle:'bun', acc:'none',
+    hi:'Тут можно ошибаться. Правда.', ok:'Ты очень внимательна к себе.', bad:'Это не провал, это опыт.'}
+};
+
+var COURSE_WHO = {ru:'masha', lit:'masha', math:'denis', en:'julia', bio:'sasha', geo:'ivan', soft:'larisa'};
+
+/* ---------- state ---------- */
+function todayStr(){
+  var d = new Date(), m = ('0' + (d.getMonth() + 1)).slice(-2), day = ('0' + d.getDate()).slice(-2);
+  return d.getFullYear() + '-' + m + '-' + day;
+}
+function dayNum(){
+  var d = new Date();
+  return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000);
+}
+function defaultState(){
+  return {name:'', courses:['ru','lit','math','en','bio','geo','soft'], active:'ru',
+    xp:0, streak:0, lastDay:null, energy:ENERGY_MAX, energyAt:Date.now(), done:{}, sound:true};
+}
+function loadState(){
+  var s = null;
+  try{ s = JSON.parse(localStorage.getItem(KEY)); }catch(e){ s = null; }
+  if(!s || typeof s !== 'object') s = defaultState();
+  var d = defaultState(), k;
+  for(k in d){ if(!(k in s)) s[k] = d[k]; }
+  if(!s.done || typeof s.done !== 'object') s.done = {};
+  if(!s.courses || !s.courses.length) s.courses = d.courses.slice();
+  regenEnergy(s);
+  return s;
+}
+function saveState(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function regenEnergy(s){
+  if(s.energy >= ENERGY_MAX){ s.energyAt = Date.now(); return; }
+  var now = Date.now(), gained = Math.floor((now - (s.energyAt || now)) / ENERGY_MS);
+  if(gained > 0){
+    s.energy = Math.min(ENERGY_MAX, s.energy + gained);
+    s.energyAt = s.energy >= ENERGY_MAX ? now : (s.energyAt + gained * ENERGY_MS);
+  }
+}
+
+var state = loadState();
+var view = 'home';
+var run = null;
+
+/* ---------- svg: Lia ---------- */
+function liaSVG(cls){
+  var s = '<svg class="' + (cls || '') + '" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">';
+  s += '<circle cx="100" cy="102" r="72" fill="#E9902E"/>';
+  var i, a, x, y;
+  for(i = 0; i < 12; i++){
+    a = (Math.PI * 2 / 12) * i - Math.PI / 2;
+    x = 100 + Math.cos(a) * 62; y = 102 + Math.sin(a) * 62;
+    s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="19" fill="#F5A83C"/>';
+  }
+  s += '<circle cx="100" cy="106" r="54" fill="#FFD08A"/>';
+  s += '<ellipse cx="72" cy="82" rx="11" ry="9" fill="#F1B45F"/><ellipse cx="128" cy="82" rx="11" ry="9" fill="#F1B45F"/>';
+  s += '<circle cx="72" cy="87" r="6" fill="#E19A45"/><circle cx="128" cy="87" r="6" fill="#E19A45"/>';
+  s += '<ellipse cx="100" cy="124" rx="27" ry="21" fill="#FFE3B8"/>';
+  s += '<circle class="liaEyes" cx="86" cy="104" r="6" fill="#3B2A1A"/><circle class="liaEyes" cx="114" cy="104" r="6" fill="#3B2A1A"/>';
+  s += '<circle cx="88" cy="102" r="1.8" fill="#fff"/><circle cx="116" cy="102" r="1.8" fill="#fff"/>';
+  s += '<ellipse cx="100" cy="117" rx="6" ry="4.5" fill="#B4663A"/>';
+  s += '<path d="M100 121 q-8 8 -15 2 M100 121 q8 8 15 2" stroke="#B4663A" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  s += '<path d="M100 78 l-7 -9 l14 0 z" fill="#F5A83C"/>';
+  s += '</svg>';
+  return s;
+}
+
+/* ---------- svg: people ---------- */
+function personSVG(id, cls){
+  var p = PEOPLE[id];
+  if(!p) return '';
+  var s = '<svg class="' + (cls || '') + '" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">';
+  s += '<circle cx="50" cy="50" r="50" fill="' + p.bg + '"/>';
+  s += '<path d="M18 100 q0 -26 32 -26 q32 0 32 26 z" fill="' + p.shirt + '"/>';
+  s += '<circle cx="50" cy="74" r="7" fill="' + p.skin + '"/>';
+  s += '<rect x="44" y="60" width="12" height="12" rx="4" fill="' + p.skin + '"/>';
+  s += '<ellipse cx="50" cy="44" rx="19" ry="21" fill="' + p.skin + '"/>';
+  s += '<ellipse cx="31" cy="46" rx="3.6" ry="5" fill="' + p.skin + '"/><ellipse cx="69" cy="46" rx="3.6" ry="5" fill="' + p.skin + '"/>';
+  var h = p.hair, hs = p.hairStyle;
+  if(hs === 'wavy'){
+    s += '<path d="M28 46 q-3 -26 22 -26 q25 0 22 26 q-4 -9 -8 -6 q-3 -12 -14 -11 q-11 -1 -14 11 q-4 -3 -8 6 z" fill="' + h + '"/>';
+    s += '<path d="M28 44 q-6 14 -3 26 q5 -10 6 -20 z" fill="' + h + '"/><path d="M72 44 q6 14 3 26 q-5 -10 -6 -20 z" fill="' + h + '"/>';
+  } else if(hs === 'short'){
+    s += '<path d="M30 42 q0 -20 20 -20 q20 0 20 20 q-6 -10 -20 -10 q-14 0 -20 10 z" fill="' + h + '"/>';
+  } else if(hs === 'pony'){
+    s += '<path d="M30 42 q0 -20 20 -20 q20 0 20 20 q-6 -10 -20 -10 q-14 0 -20 10 z" fill="' + h + '"/>';
+    s += '<circle cx="73" cy="34" r="8" fill="' + h + '"/><path d="M73 42 q9 12 4 24 q-8 -10 -4 -24 z" fill="' + h + '"/>';
+  } else if(hs === 'bob'){
+    s += '<path d="M29 52 q-2 -30 21 -30 q23 0 21 30 q-3 6 -7 4 q2 -24 -14 -24 q-16 0 -14 24 q-4 2 -7 -4 z" fill="' + h + '"/>';
+  } else if(hs === 'bun'){
+    s += '<circle cx="50" cy="18" r="9" fill="' + h + '"/>';
+    s += '<path d="M31 44 q0 -22 19 -22 q19 0 19 22 q-7 -11 -19 -11 q-12 0 -19 11 z" fill="' + h + '"/>';
+  }
+  s += '<circle cx="43" cy="44" r="2.6" fill="#3B2A1A"/><circle cx="57" cy="44" r="2.6" fill="#3B2A1A"/>';
+  s += '<circle cx="43.8" cy="43" r=".8" fill="#fff"/><circle cx="57.8" cy="43" r=".8" fill="#fff"/>';
+  s += '<path d="M46 53 q4 4 8 0" stroke="#A9663F" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  var acc = p.acc;
+  if(acc === 'beret'){
+    s += '<path d="M26 30 q4 -16 24 -16 q20 0 24 14 q-24 8 -48 2 z" fill="#C8455C"/>';
+    s += '<circle cx="50" cy="12" r="4" fill="#C8455C"/>';
+    s += '<path d="M24 44 q6 8 6 18 q-6 -8 -6 -18 z" fill="#C8455C"/>';
+  } else if(acc === 'glasses'){
+    s += '<g stroke="#3B2A1A" stroke-width="2" fill="none"><circle cx="43" cy="44" r="7"/><circle cx="57" cy="44" r="7"/><path d="M50 44 h0"/><path d="M36 43 h-4"/><path d="M64 43 h4"/></g>';
+  } else if(acc === 'ears'){
+    s += '<path d="M30 26 q20 -14 40 0" stroke="#8B5E3C" stroke-width="4" fill="none"/>';
+    s += '<path d="M33 24 l-5 -12 l11 4 z" fill="#8B5E3C"/><path d="M67 24 l5 -12 l-11 4 z" fill="#8B5E3C"/>';
+    s += '<path d="M33 22 l-3 -7 l6 2 z" fill="#E7B9A0"/><path d="M67 22 l3 -7 l-6 2 z" fill="#E7B9A0"/>';
+    s += '<circle cx="50" cy="80" r="5" fill="#FFF3E2"/><circle cx="48" cy="79" r="1.3" fill="#8B5E3C"/><circle cx="52" cy="79" r="1.3" fill="#8B5E3C"/>';
+  } else if(acc === 'cap'){
+    s += '<path d="M29 30 q2 -14 21 -14 q19 0 21 14 z" fill="#C9873C"/>';
+    s += '<path d="M29 30 q22 6 44 0 q0 5 -22 5 q-22 0 -22 -5 z" fill="#B4762F"/>';
+    s += '<path d="M50 31 q14 0 20 6 q-14 2 -20 -6 z" fill="#B4762F"/>';
+  } else if(acc === 'flag'){
+    s += '<rect x="38" y="76" width="13" height="9" rx="1.5" fill="#20386B"/>';
+    s += '<path d="M38 76 h13 M38 80.5 h13 M44.5 76 v9" stroke="#fff" stroke-width="1.6"/>';
+    s += '<path d="M38 76 h13 M38 80.5 h13 M44.5 76 v9" stroke="#C8455C" stroke-width="1.6" stroke-dasharray="2 2"/>';
+  }
+  s += '</svg>';
+  return s;
+}
+
+/* ---------- sound ---------- */
+var AC = null;
+function ac(){
+  if(!AC){ var C = window.AudioContext || window.webkitAudioContext; if(C) AC = new C(); }
+  if(AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(freq, dur, type, vol, delay){
+  if(!state.sound) return;
+  var c = ac(); if(!c) return;
+  var t0 = c.currentTime + (delay || 0);
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.13, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function sOk(){ tone(660, 0.11, 'sine', 0.12); tone(880, 0.14, 'sine', 0.11, 0.09); }
+function sBad(){ tone(240, 0.16, 'triangle', 0.11); tone(170, 0.2, 'triangle', 0.09, 0.12); }
+function sTap(){ tone(520, 0.05, 'sine', 0.05); }
+function sWin(){ [523,659,784,1046].forEach(function(f, i){ tone(f, 0.18, 'sine', 0.12, i * 0.105); }); }
+
+/* ---------- helpers ---------- */
+function $(sel){ return document.querySelector(sel); }
+function el(tag, cls, html){
+  var n = document.createElement(tag);
+  if(cls) n.className = cls;
+  if(html !== undefined) n.innerHTML = html;
+  return n;
+}
+var toastTimer = null;
+function toast(msg){
+  var t = $('#toast');
+  if(!t){ t = el('div', 'toast'); t.id = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2400);
+}
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function shuffle(a0){
+  var a = a0.slice(), i, j, t;
+  for(i = a.length - 1; i > 0; i--){ j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function norm(s){
+  return String(s).toLowerCase().replace(/ё/g,'е').replace(/[.!?]/g,'').replace(/\s+/g,' ').trim();
+}
+function courseById(id){
+  for(var i = 0; i < COURSES.length; i++){ if(COURSES[i].id === id) return COURSES[i]; }
+  return null;
+}
+function lessonKey(cid, idx){ return cid + ':' + idx; }
+function lessonDone(cid, idx){ return !!state.done[lessonKey(cid, idx)]; }
+function isUnlocked(cid, idx){ return idx === 0 || lessonDone(cid, idx - 1); }
+function courseDone(cid){
+  var c = courseById(cid), n = 0, i;
+  if(!c) return 0;
+  for(i = 0; i < c.lessons.length; i++){ if(lessonDone(cid, i)) n++; }
+  return n;
+}
+function renderTop(){
+  var s = state;
+  $('#stats').innerHTML =
+    '<div class="stat streak" title="Дней подряд">🔥<span class="n">' + (s.streak || 0) + '</span></div>' +
+    '<div class="stat energy" title="Энергия">💛<span class="n">' + s.energy + '</span></div>' +
+    '<div class="stat xp" title="Опыт">⭐<span class="n">' + s.xp + '</span></div>';
+}
+function confetti(){
+  var box = el('div', 'confetti');
+  var cols = ['#F5A623','#46B36B','#FF6B57','#4FB3B8','#9B7DF0','#FFD06A'], i;
+  for(i = 0; i < 26; i++){
+    var b = el('i');
+    b.style.left = (4 + Math.random() * 92) + '%';
+    b.style.top = '-14px';
+    b.style.background = cols[i % cols.length];
+    b.style.animationDuration = (1.1 + Math.random() * 0.9).toFixed(2) + 's';
+    b.style.animationDelay = (Math.random() * 0.35).toFixed(2) + 's';
+    box.appendChild(b);
+  }
+  document.body.appendChild(box);
+  setTimeout(function(){ box.remove(); }, 2400);
+}
+/* ---------- screens ---------- */
+function screen(html){ $('#screen').innerHTML = html; }
+function plural(n, a, b, c){
+  var n10 = n % 10, n100 = n % 100;
+  if(n10 === 1 && n100 !== 11) return a;
+  if(n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return b;
+  return c;
+}
+function faceMini(ok){
+  var c1 = ok ? '#46B36B' : '#FF6B57', m = ok ? 'M12 22 q8 7 16 0' : 'M12 26 q8 -6 16 0';
+  return '<svg class="face" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">' +
+    '<circle cx="20" cy="20" r="18" fill="' + (ok ? '#EAF9EE' : '#FFF0ED') + '" stroke="' + c1 + '" stroke-width="2"/>' +
+    '<circle cx="14" cy="16" r="2" fill="#3B2A1A"/><circle cx="26" cy="16" r="2" fill="#3B2A1A"/>' +
+    '<path d="' + m + '" stroke="' + c1 + '" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+}
+function render(){
+  renderTop();
+  if(!state.name){ view = 'onb'; return renderOnboarding(); }
+  if(view === 'lesson' && run) return renderLesson();
+  if(view === 'result' && run) return renderResult();
+  view = 'home';
+  renderHome();
+}
+
+/* onboarding */
+var pickSet = null, pickName = '';
+function renderOnboarding(){
+  if(!pickSet) pickSet = {};
+  var h = '<div class="onb">';
+  h += '<div class="onbLia">' + liaSVG() + '</div>';
+  h += '<h1>Привет! Я Лия</h1>';
+  h += '<p class="lead">Я не учу — я болею за тебя. Выбери курсы и скажи, как тебя зовут.</p>';
+  h += '<div class="pickGrid">';
+  COURSES.forEach(function(c){
+    h += '<button class="pickCard' + (pickSet[c.id] ? ' on' : '') + '" data-act="pick" data-id="' + c.id + '">';
+    h += '<span class="pe">' + c.emoji + '</span><span>' + esc(c.short) + '</span><span class="tick">✓</span></button>';
+  });
+  h += '</div>';
+  h += '<div class="nameRow"><label>Как тебя зовут</label>';
+  h += '<input class="inp" id="nameInp" maxlength="16" autocomplete="off" placeholder="Например, Соня" value="' + esc(pickName) + '"></div>';
+  h += '<button class="btn green" id="onbBtn" data-act="onbStart" disabled>Выбери хотя бы один курс</button>';
+  h += '</div>';
+  screen(h);
+  var inp = $('#nameInp');
+  inp.addEventListener('input', function(){ pickName = inp.value; onbBtn(); });
+  inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); if(!$('#onbBtn').disabled) doOnbStart(); } });
+  onbBtn();
+  if(!pickName) setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 60);
+}
+function onbBtn(){
+  var b = $('#onbBtn'); if(!b) return;
+  var n = Object.keys(pickSet || {}).length;
+  var okName = (pickName || '').trim().length >= 2;
+  b.disabled = !(n > 0 && okName);
+  b.textContent = n > 0 ? 'Начать · ' + n + ' ' + plural(n, 'курс', 'курса', 'курсов') : 'Выбери хотя бы один курс';
+}
+function doOnbStart(){
+  var n = Object.keys(pickSet || {}).length;
+  if(!n || (pickName || '').trim().length < 2) return;
+  state.name = pickName.trim();
+  state.courses = COURSES.map(function(c){ return c.id; }).filter(function(id){ return pickSet[id]; });
+  state.active = state.courses[0];
+  saveState(); sWin(); render();
+}
+
+/* home */
+var LIA_LINES = [
+  'Сегодня хороший день, чтобы понять что-то новое.',
+  'Я рядом. Ошибки — это просто шаги.',
+  'Один урок — и день уже не зря.',
+  'Ты не обязана знать всё. Только чуть больше, чем вчера.',
+  'Я болею за тебя. Даже когда молчу.'
+];
+function liaLine(){
+  var n = state.xp + (state.streak || 0) + dayNum();
+  return LIA_LINES[n % LIA_LINES.length];
+}
+function renderHome(){
+  var c = courseById(state.active) || COURSES[0];
+  var h = '<div class="hero"><div class="hTxt">';
+  h += '<h1>Привет, ' + esc(state.name) + '!</h1><p>' + esc(liaLine()) + '</p></div>';
+  h += '<span class="spark s1">✨</span><span class="spark s2">✨</span><span class="spark s3">✨</span>';
+  h += '<div class="liaArt">' + liaSVG() + '</div></div>';
+  h += '<div class="chipRow">';
+  state.courses.forEach(function(id){
+    var cc = courseById(id); if(!cc) return;
+    h += '<button class="chip' + (id === state.active ? ' on' : '') + '" data-act="switch" data-id="' + id + '">';
+    h += '<span class="ce">' + cc.emoji + '</span>' + esc(cc.short);
+    if(courseDone(id) === cc.lessons.length) h += '<span class="cdot"></span>';
+    h += '</button>';
+  });
+  h += '<button class="chip" data-act="allCourses"><span class="ce">＋</span>Курсы</button>';
+  h += '</div>';
+  h += '<div class="sectionTitle"><h2>' + c.emoji + ' ' + esc(c.name) + '</h2>';
+  h += '<span class="more">' + courseDone(c.id) + '/' + c.lessons.length + '</span></div>';
+  h += '<div class="tree">';
+  c.lessons.forEach(function(l, i){
+    var done = lessonDone(c.id, i), un = isUnlocked(c.id, i);
+    if(i > 0) h += '<div class="link' + (lessonDone(c.id, i - 1) ? ' done' : '') + '"></div>';
+    h += '<div class="nodeWrap"><button class="nodeBtn" data-act="lesson" data-id="' + c.id + '" data-i="' + i + '">';
+    h += '<div class="node' + (done ? ' done' : (un ? ' open' : ' locked')) + '">';
+    if(!un) h += '<span class="lock">🔒</span>';
+    else if(done) h += '<span>✓</span>';
+    else h += '<span>' + (i + 1) + '</span>';
+    if(un && !done) h += '<span class="bubble">' + (i === 0 ? 'СТАРТ' : 'ДАЛЬШЕ') + '</span>';
+    h += '</div></button>';
+    h += '<p class="nodeLabel">' + esc(l.t) + '</p></div>';
+  });
+  h += '</div>';
+  var seen = {};
+  h += '<div class="team"><h3>Команда</h3><div class="teamRow">';
+  state.courses.forEach(function(cid){
+    var who = COURSE_WHO[cid]; if(!who || seen[who]) return;
+    seen[who] = 1;
+    var pp2 = PEOPLE[who];
+    h += '<button class="teamCard" data-act="person" data-id="' + who + '">';
+    h += '<div class="av">' + personSVG(who) + '</div><b>' + esc(pp2.name) + '</b><span>' + esc(pp2.role) + '</span></button>';
+  });
+  h += '</div></div>';
+  h += '<p class="note">Лия рядом. Ошибаться можно.</p>';
+  screen(h);
+}
+
+/* lesson */
+function curTask(){
+  var c = courseById(run.cid);
+  return c && c.lessons[run.idx] ? c.lessons[run.idx].tasks[run.ti] : null;
+}
+function minsLeft(){
+  if(state.energy >= ENERGY_MAX) return 0;
+  var left = ENERGY_MS - (Date.now() - (state.energyAt || Date.now()));
+  return Math.max(1, Math.ceil(left / 60000));
+}
+function startLesson(cid, idx){
+  if(!isUnlocked(cid, idx)){ toast('Сначала пройди предыдущий урок'); return; }
+  if(state.energy <= 0){ toast('Энергия кончилась. Ещё ' + minsLeft() + ' мин 💛'); sBad(); return; }
+  var wasFull = state.energy >= ENERGY_MAX;
+  state.energy -= 1;
+  if(wasFull) state.energyAt = Date.now();
+  saveState();
+  run = {cid:cid, idx:idx, ti:0, right:0, wrong:0, checked:false, correctNow:false, picked:null, answer:'', mErr:0, selL:null, matched:{}, matchedR:{}, order:[], pool:[]};
+  beginTask();
+  view = 'lesson';
+  sTap();
+  render();
+}
+function beginTask(){
+  var t = curTask();
+  run.checked = false; run.correctNow = false; run.picked = null; run.answer = '';
+  run.mErr = 0; run.selL = null; run.matched = {}; run.matchedR = {};
+  run.order = []; run.pool = [];
+  if(t && t.type === 'order'){
+    run.pool = shuffle(t.items.map(function(txt, i){ return {id:i, txt:txt, used:false}; }));
+  }
+  if(t && t.type === 'match'){
+    run.rightOrder = shuffle(t.pairs.map(function(pr, i){ return {i:i, txt:pr[1]}; }));
+  }
+}
+function taskReady(){
+  var t = curTask(); if(!t) return false;
+  if(t.type === 'choice') return run.picked !== null;
+  if(t.type === 'input') return (run.answer || '').trim().length > 0;
+  if(t.type === 'order') return run.order.length === t.items.length;
+  if(t.type === 'match') return false;
+  return false;
+}
+function footerHTML(){
+  var t = curTask();
+  var h = '<div class="fb">';
+  if(run.checked){
+    var pp = PEOPLE[COURSE_WHO[run.cid]];
+    h += '<div class="fbMsg ' + (run.correctNow ? 'ok' : 'bad') + '">' + faceMini(run.correctNow);
+    h += '<div><b>' + esc(run.correctNow ? pp.ok : pp.bad) + '</b>';
+    if(t && t.why) h += '<span class="why">' + esc(t.why) + '</span>';
+    h += '</div></div>';
+    var last = run.ti >= courseById(run.cid).lessons[run.idx].tasks.length - 1;
+    h += '<button class="btn green" data-act="next">' + (last ? 'К результату' : 'Дальше') + '</button>';
+  } else {
+    var ready = taskReady();
+    h += '<button class="btn green" id="checkBtn" data-act="check"' + (ready ? '' : ' disabled') + '>Проверить</button>';
+  }
+  h += '</div>';
+  return h;
+}
+function renderLesson(){
+  var c = courseById(run.cid), l = c.lessons[run.idx], t = curTask();
+  if(!t){ return finishLesson(); }
+  var total = l.tasks.length;
+  var pct = Math.round(((run.ti + (run.checked ? 1 : 0)) / total) * 100);
+  var h = '<div class="lessonHead"><button class="closeX" data-act="exit">✕</button>';
+  h += '<div class="prog"><i style="width:' + pct + '%"></i></div>';
+  h += '<span class="taskHint" style="margin:0">' + (run.ti + 1) + '/' + total + '</span></div>';
+  h += '<p class="taskHint">' + esc(PEOPLE[COURSE_WHO[c.id]].name) + ' · ' + esc(l.t) + '</p>';
+  h += '<h2 class="taskQ">' + esc(t.q) + '</h2>';
+  if(t.type === 'choice'){
+    h += '<div class="opts">';
+    var keys = ['A','B','C','D'];
+    t.opts.forEach(function(o, i){
+      var cls = 'opt';
+      if(run.checked){
+        if(i === t.a) cls += ' ok';
+        else if(i === run.picked) cls += ' bad';
+      } else if(i === run.picked) cls += ' sel';
+      h += '<button class="' + cls + '" data-act="pickOpt" data-i="' + i + '"' + (run.checked ? ' disabled' : '') + '>';
+      h += '<span class="key">' + keys[i] + '</span>' + esc(o) + '</button>';
+    });
+    h += '</div>';
+  } else if(t.type === 'input'){
+    h += '<input class="inp" id="ansInp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t.ph || 'Напиши ответ') + '" value="' + esc(run.answer || '') + '"' + (run.checked ? ' disabled' : '') + '>';
+  } else if(t.type === 'match'){
+    h += '<p class="taskHint">Нажми слева, потом справа</p><div class="matchWrap"><div class="mCol">';
+    t.pairs.forEach(function(pr, i){
+      var done = !!run.matched[i];
+      h += '<button class="mItem' + (done ? ' done' : (run.selL === i ? ' sel' : '')) + '" data-act="mL" data-i="' + i + '"' + (done || run.checked ? ' disabled' : '') + '>' + esc(pr[0]) + '</button>';
+    });
+    h += '</div><div class="mCol">';
+    run.rightOrder.forEach(function(r){
+      var done = !!run.matchedR[r.i];
+      h += '<button class="mItem' + (done ? ' done' : '') + '" data-act="mR" data-i="' + r.i + '"' + (done || run.checked ? ' disabled' : '') + '>' + esc(r.txt) + '</button>';
+    });
+    h += '</div></div>';
+  } else if(t.type === 'order'){
+    h += '<p class="taskHint">Собери по порядку</p><div class="orderList">';
+    if(!run.order.length) h += '<p class="note">Пока пусто — жми на карточки ниже.</p>';
+    run.order.forEach(function(o, i){
+      h += '<button class="oItem" data-act="ordBack" data-i="' + i + '"' + (run.checked ? ' disabled' : '') + '><span class="num">' + (i + 1) + '</span>' + esc(o.txt) + '</button>';
+    });
+    h += '</div><div class="pool">';
+    run.pool.forEach(function(o){
+      if(o.used) return;
+      h += '<button class="poolItem" data-act="ordPick" data-i="' + o.id + '"' + (run.checked ? ' disabled' : '') + '>' + esc(o.txt) + '</button>';
+    });
+    h += '</div>';
+  }
+  h += '<div class="footerBar" id="footer">' + footerHTML() + '</div>';
+  screen(h);
+  var inp = $('#ansInp');
+  if(inp){
+    inp.addEventListener('input', function(){ run.answer = inp.value; refreshFooter(); });
+    inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); if(taskReady()) checkAnswer(); } });
+  }
+}
+function refreshFooter(){
+  var f = $('#footer'); if(f) f.innerHTML = footerHTML();
+}
+function checkAnswer(){
+  var t = curTask(); if(!t || run.checked) return;
+  var ok = false;
+  if(t.type === 'choice'){ ok = run.picked === t.a; }
+  else if(t.type === 'input'){
+    var v = norm(run.answer || '');
+    ok = t.a.some(function(x){ return norm(x) === v; });
+  }
+  else if(t.type === 'order'){
+    ok = run.order.length === t.items.length && run.order.every(function(o, i){ return o.txt === t.items[i]; });
+  }
+  run.checked = true; run.correctNow = ok;
+  if(ok){ run.right++; sOk(); } else { run.wrong++; sBad(); }
+  render();
+  setTimeout(function(){ var f = $('#footer'); if(f && f.scrollIntoView) f.scrollIntoView({block:'nearest'}); }, 40);
+}
+function nextTask(){
+  var l = courseById(run.cid).lessons[run.idx];
+  if(run.ti >= l.tasks.length - 1) return finishLesson();
+  run.ti++;
+  beginTask();
+  sTap();
+  render();
+  window.scrollTo(0, 0);
+}
+function finishLesson(){
+  var c = courseById(run.cid), l = c.lessons[run.idx];
+  var stars = run.wrong === 0 ? 3 : (run.wrong <= 2 ? 2 : 1);
+  var bonus = run.wrong === 0 ? 15 : 0;
+  var gain = run.right * 10 + bonus + 5;
+  state.xp += gain;
+  state.done[lessonKey(run.cid, run.idx)] = stars;
+  var today = todayStr();
+  if(state.lastDay !== today){
+    var y = new Date(); y.setDate(y.getDate() - 1);
+    var ym = ('0' + (y.getMonth() + 1)).slice(-2), yd = ('0' + y.getDate()).slice(-2);
+    var ystr = y.getFullYear() + '-' + ym + '-' + yd;
+    state.streak = state.lastDay === ystr ? (state.streak || 0) + 1 : 1;
+    state.lastDay = today;
+  }
+  run.stars = stars; run.gain = gain;
+  saveState();
+  view = 'result';
+  sWin();
+  render();
+  if(stars >= 2) confetti();
+}
+function renderResult(){
+  var c = courseById(run.cid), l = c.lessons[run.idx];
+  var pp = PEOPLE[COURSE_WHO[run.cid]];
+  var stars = run.stars || 1;
+  var h = '<div class="result">';
+  h += '<div class="liaBig">' + liaSVG('m-cheer') + '</div>';
+  h += '<h2>Урок пройден!</h2>';
+  h += '<p class="sub">' + esc(c.name) + ' · ' + esc(l.t) + '</p>';
+  h += '<p class="starsBig">' + '★★★'.slice(0, stars) + '<span class="off">' + '★★★'.slice(stars) + '</span></p>';
+  h += '<div class="resStats">';
+  h += '<div class="resStat"><span class="v">' + run.right + '</span><span class="k">верно</span></div>';
+  h += '<div class="resStat"><span class="v">' + run.wrong + '</span><span class="k">ошибок</span></div>';
+  h += '<div class="resStat"><span class="v">+' + run.gain + '</span><span class="k">⭐ опыта</span></div>';
+  h += '</div>';
+  h += '<div class="replica"><div class="ava">' + personSVG(COURSE_WHO[run.cid]) + '</div>';
+  h += '<div class="txt"><b>' + esc(pp.name) + '</b>' + esc(run.wrong === 0 ? pp.ok : pp.bad) + '</div></div>';
+  var isLast = run.idx >= c.lessons.length - 1;
+  if(!isLast) h += '<button class="btn green" data-act="nextLesson">Следующий урок</button>';
+  h += '<button class="btn ghost" data-act="exit">К дереву уроков</button>';
+  h += '<p class="note">' + esc(stars === 3 ? 'Идеально. Лия гордится.' : 'Главное — не идеально, а дальше.') + '</p>';
+  h += '</div>';
+  screen(h);
+}
+
+/* sheet */
+function openSheet(html){
+  $('#sheet').innerHTML = html;
+  $('#modal').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet(){
+  $('#modal').hidden = true;
+  $('#sheet').innerHTML = '';
+  document.body.style.overflow = '';
+}
+function openPerson(id){
+  var pp = PEOPLE[id]; if(!pp) return;
+  var h = '<div class="personCard"><div class="pcAv">' + personSVG(id) + '</div>';
+  h += '<h2>' + esc(pp.name) + ', ' + pp.age + '</h2>';
+  h += '<p class="sub">' + esc(pp.role) + '</p>';
+  h += '<p class="bubbleLine">«' + esc(pp.hi) + '»</p>';
+  h += '<button class="btn green" data-act="closeSheet">Понятно</button></div>';
+  openSheet(h);
+}
+function openCourses(){
+  var h = '<h2>Курсы</h2><p class="sub">Выбери, что учить. Можно сколько угодно.</p><div class="pickGrid">';
+  COURSES.forEach(function(c){
+    var on = state.courses.indexOf(c.id) >= 0;
+    h += '<button class="pickCard' + (on ? ' on' : '') + '" data-act="toggleCourse" data-id="' + c.id + '">';
+    h += '<span class="pe">' + c.emoji + '</span><span>' + esc(c.short) + '</span><span class="tick">✓</span></button>';
+  });
+  h += '</div><button class="btn green" data-act="closeSheet">Готово</button>';
+  openSheet(h);
+}
+
+/* events */
+document.addEventListener('click', function(e){
+  var t = e.target.closest('[data-act]');
+  if(!t){
+    if(e.target.hasAttribute && e.target.hasAttribute('data-close')) closeSheet();
+    return;
+  }
+  var act = t.getAttribute('data-act');
+  var id = t.getAttribute('data-id');
+  var i = parseInt(t.getAttribute('data-i'), 10);
+  if(act === 'pick'){
+    if(pickSet[id]) delete pickSet[id]; else pickSet[id] = 1;
+    sTap(); renderOnboarding(); return;
+  }
+  if(act === 'onbStart'){ doOnbStart(); return; }
+  if(act === 'switch'){ state.active = id; saveState(); sTap(); render(); return; }
+  if(act === 'allCourses'){ openCourses(); return; }
+  if(act === 'toggleCourse'){
+    var k = state.courses.indexOf(id);
+    if(k >= 0){ if(state.courses.length === 1){ toast('Хотя бы один курс должен остаться'); return; } state.courses.splice(k, 1); }
+    else { state.courses.push(id); }
+    if(state.courses.indexOf(state.active) < 0) state.active = state.courses[0];
+    saveState(); renderTop(); render(); openCourses(); return;
+  }
+  if(act === 'person'){ openPerson(id); return; }
+  if(act === 'closeSheet'){ closeSheet(); render(); return; }
+  if(act === 'lesson'){ startLesson(id, i); return; }
+  if(act === 'pickOpt'){ if(run && !run.checked){ run.picked = i; sTap(); renderLesson(); } return; }
+  if(act === 'mL'){ if(run && !run.checked){ run.selL = (run.selL === i ? null : i); sTap(); renderLesson(); } return; }
+  if(act === 'mR'){ matchRight(i); return; }
+  if(act === 'ordPick'){
+    if(!run || run.checked) return;
+    var it = null;
+    run.pool.forEach(function(o){ if(o.id === i) it = o; });
+    if(!it || it.used) return;
+    it.used = true; run.order.push(it); sTap(); renderLesson(); return;
+  }
+  if(act === 'ordBack'){
+    if(!run || run.checked) return;
+    var o2 = run.order.splice(i, 1)[0];
+    if(o2) o2.used = false;
+    sTap(); renderLesson(); return;
+  }
+  if(act === 'check'){ checkAnswer(); return; }
+  if(act === 'next'){ nextTask(); return; }
+  if(act === 'exit'){ run = null; view = 'home'; render(); window.scrollTo(0, 0); return; }
+  if(act === 'nextLesson'){
+    var c2 = courseById(run.cid), nIdx = run.idx + 1;
+    run = null; view = 'home';
+    if(c2 && nIdx < c2.lessons.length) startLesson(c2.id, nIdx); else render();
+    return;
+  }
+});
+function matchRight(ri){
+  if(!run || run.checked) return;
+  if(run.selL === null){ toast('Сначала выбери слово слева'); return; }
+  var t = curTask();
+  if(t.pairs[run.selL][1] === t.pairs[ri][1]){
+    run.matched[run.selL] = 1; run.matchedR[ri] = 1; run.selL = null; sOk();
+    var all = t.pairs.every(function(_, k){ return run.matched[k]; });
+    if(all){
+      run.checked = true; run.correctNow = run.mErr === 0;
+      if(run.correctNow){ run.right++; } else { run.wrong++; }
+    }
+    renderLesson();
+  } else {
+    run.mErr++; sBad();
+    var el2 = document.querySelector('.mItem[data-act="mR"][data-i="' + ri + '"]');
+    if(el2){ el2.classList.add('bad'); setTimeout(function(){ el2.classList.remove('bad'); }, 360); }
+    toast('Не пара. Попробуй ещё');
+  }
+}
+
+/* boot */
+render();
