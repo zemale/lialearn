@@ -66,25 +66,50 @@ var state = loadState();
 var view = 'home';
 var run = null;
 
+/* ---------- svg: color helper ---------- */
+function shade(hex, f){
+  var h = String(hex).replace("#", "");
+  if(h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+  var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  function mx(v){ var o = f < 0 ? v * (1 + f) : v + (255 - v) * f; o = Math.round(o); o = o < 0 ? 0 : (o > 255 ? 255 : o); var s = o.toString(16); return s.length < 2 ? "0" + s : s; }
+  return "#" + mx(r) + mx(g) + mx(b);
+}
+
 /* ---------- svg: Lia ---------- */
 function liaSVG(cls){
   var s = '<svg class="' + (cls || '') + '" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">';
-  s += '<circle cx="100" cy="102" r="72" fill="#E9902E"/>';
+  s += '<defs>';
+  s += '<radialGradient id="liaBody" cx="36%" cy="26%" r="82%"><stop offset="0" stop-color="#FFC96E"/><stop offset=".6" stop-color="#F6A83E"/><stop offset="1" stop-color="#E1851F"/></radialGradient>';
+  s += '<radialGradient id="liaBelly" cx="45%" cy="30%" r="80%"><stop offset="0" stop-color="#FFF0D2"/><stop offset="1" stop-color="#FFD79B"/></radialGradient>';
+  s += '</defs>';
+  s += '<ellipse cx="100" cy="179" rx="50" ry="8" fill="#C1761C" opacity=".22"/>';
   var i, a, x, y;
-  for(i = 0; i < 12; i++){
-    a = (Math.PI * 2 / 12) * i - Math.PI / 2;
-    x = 100 + Math.cos(a) * 62; y = 102 + Math.sin(a) * 62;
-    s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="19" fill="#F5A83C"/>';
+  for(i = 0; i < 14; i++){
+    a = (Math.PI * 2 / 14) * i - Math.PI / 2;
+    x = 100 + Math.cos(a) * 63; y = 106 + Math.sin(a) * 63;
+    s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="18.5" fill="' + (i % 2 ? '#F08F28' : '#FFB454') + '"/>';
   }
-  s += '<circle cx="100" cy="106" r="54" fill="#FFD08A"/>';
-  s += '<ellipse cx="72" cy="82" rx="11" ry="9" fill="#F1B45F"/><ellipse cx="128" cy="82" rx="11" ry="9" fill="#F1B45F"/>';
-  s += '<circle cx="72" cy="87" r="6" fill="#E19A45"/><circle cx="128" cy="87" r="6" fill="#E19A45"/>';
-  s += '<ellipse cx="100" cy="124" rx="27" ry="21" fill="#FFE3B8"/>';
-  s += '<circle class="liaEyes" cx="86" cy="104" r="6" fill="#3B2A1A"/><circle class="liaEyes" cx="114" cy="104" r="6" fill="#3B2A1A"/>';
-  s += '<circle cx="88" cy="102" r="1.8" fill="#fff"/><circle cx="116" cy="102" r="1.8" fill="#fff"/>';
-  s += '<ellipse cx="100" cy="117" rx="6" ry="4.5" fill="#B4663A"/>';
-  s += '<path d="M100 121 q-8 8 -15 2 M100 121 q8 8 15 2" stroke="#B4663A" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
-  s += '<path d="M100 78 l-7 -9 l14 0 z" fill="#F5A83C"/>';
+  s += '<circle cx="100" cy="106" r="61" fill="url(#liaBody)"/>';
+  s += '<ellipse cx="63" cy="60" rx="15" ry="13.5" fill="#F49A2E" transform="rotate(-22 63 60)"/>';
+  s += '<ellipse cx="137" cy="60" rx="15" ry="13.5" fill="#F49A2E" transform="rotate(22 137 60)"/>';
+  s += '<ellipse cx="64" cy="61" rx="8" ry="7" fill="#FFC9A2" transform="rotate(-22 64 61)"/>';
+  s += '<ellipse cx="136" cy="61" rx="8" ry="7" fill="#FFC9A2" transform="rotate(22 136 61)"/>';
+  s += '<path d="M100 47 q-8 -14 3 -20 q4 9 12 6 q-4 9 -15 14 z" fill="#FFBE5E"/>';
+  s += '<ellipse cx="100" cy="130" rx="33" ry="25" fill="url(#liaBelly)"/>';
+  s += '<g class="liaEyes">';
+  s += '<ellipse cx="79" cy="95" rx="11" ry="12.5" fill="#fff"/><ellipse cx="121" cy="95" rx="11" ry="12.5" fill="#fff"/>';
+  s += '<circle cx="80.5" cy="96" r="7.4" fill="#3A2614"/><circle cx="119.5" cy="96" r="7.4" fill="#3A2614"/>';
+  s += '<circle cx="78.4" cy="92.6" r="2.9" fill="#fff"/><circle cx="117.4" cy="92.6" r="2.9" fill="#fff"/>';
+  s += '<circle cx="83.6" cy="100" r="1.4" fill="#fff" opacity=".85"/><circle cx="122.6" cy="100" r="1.4" fill="#fff" opacity=".85"/>';
+  s += '</g>';
+  s += '<path d="M68 78 q7 -4 14 -2" stroke="#D97C17" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".65"/>';
+  s += '<path d="M118 76 q7 -2 14 2" stroke="#D97C17" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".65"/>';
+  s += '<ellipse cx="63" cy="114" rx="9" ry="6" fill="#FF8C5A" opacity=".35"/><ellipse cx="137" cy="114" rx="9" ry="6" fill="#FF8C5A" opacity=".35"/>';
+  s += '<path d="M94 112 q6 -4 12 0 q-3 6 -6 6 q-3 0 -6 -6 z" fill="#8A4B22"/>';
+  s += '<path d="M100 118 q0 7 -8 8 M100 118 q0 7 8 8" stroke="#8A4B22" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+  s += '<ellipse cx="74" cy="156" rx="14" ry="10" fill="#FFC97E"/><ellipse cx="126" cy="156" rx="14" ry="10" fill="#FFC97E"/>';
+  s += '<path d="M69 156 h0 M74 158 h0 M79 156 h0 M121 156 h0 M126 158 h0 M131 156 h0" stroke="#E08C2B" stroke-width="2" stroke-linecap="round"/>';
+  s += '<path d="M30 96 a74 74 0 0 1 34 -46" stroke="#fff" stroke-width="5" fill="none" opacity=".3" stroke-linecap="round"/>';
   s += '</svg>';
   return s;
 }
@@ -93,52 +118,85 @@ function liaSVG(cls){
 function personSVG(id, cls){
   var p = PEOPLE[id];
   if(!p) return '';
-  var s = '<svg class="' + (cls || '') + '" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">';
-  s += '<circle cx="50" cy="50" r="50" fill="' + p.bg + '"/>';
-  s += '<path d="M18 100 q0 -26 32 -26 q32 0 32 26 z" fill="' + p.shirt + '"/>';
-  s += '<circle cx="50" cy="74" r="7" fill="' + p.skin + '"/>';
-  s += '<rect x="44" y="60" width="12" height="12" rx="4" fill="' + p.skin + '"/>';
-  s += '<ellipse cx="50" cy="44" rx="19" ry="21" fill="' + p.skin + '"/>';
-  s += '<ellipse cx="31" cy="46" rx="3.6" ry="5" fill="' + p.skin + '"/><ellipse cx="69" cy="46" rx="3.6" ry="5" fill="' + p.skin + '"/>';
+  var uid = 'pv' + String(id).replace(/[^a-z0-9]/gi, '');
+  var skin = p.skin, skinD = shade(skin, -0.16), skinL = shade(skin, 0.34);
+  var shirtD = shade(p.shirt, -0.24), shirtL = shade(p.shirt, 0.3);
+  var hairD = shade(p.hair, -0.24), hairL = shade(p.hair, 0.34);
+  var bgD = shade(p.bg, -0.16), bgL = shade(p.bg, 0.44);
   var h = p.hair, hs = p.hairStyle;
+  var s = '<svg class="' + (cls || '') + '" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">';
+  s += '<defs>';
+  s += '<radialGradient id="' + uid + 'b" cx="34%" cy="22%" r="90%"><stop offset="0" stop-color="' + bgL + '"/><stop offset="1" stop-color="' + bgD + '"/></radialGradient>';
+  s += '<linearGradient id="' + uid + 's" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="' + shirtL + '"/><stop offset="1" stop-color="' + shirtD + '"/></linearGradient>';
+  s += '</defs>';
+  s += '<circle cx="50" cy="50" r="50" fill="url(#' + uid + 'b)"/>';
+  s += '<circle cx="50" cy="58" r="33" fill="#fff" opacity=".13"/>';
+  s += '<ellipse cx="50" cy="100" rx="35" ry="6" fill="' + bgD + '" opacity=".3"/>';
+  s += '<path d="M14 100 q0 -25 36 -25 q36 0 36 25 z" fill="url(#' + uid + 's)"/>';
+  s += '<path d="M42 75 q8 8 16 0 q-1 7 -8 10 q-7 -3 -8 -10 z" fill="' + shade(p.shirt, 0.5) + '"/>';
+  s += '<path d="M24 100 q1 -12 9 -17" stroke="' + shirtD + '" stroke-width="1.4" fill="none" opacity=".5" stroke-linecap="round"/>';
+  s += '<path d="M76 100 q-1 -12 -9 -17" stroke="' + shirtD + '" stroke-width="1.4" fill="none" opacity=".5" stroke-linecap="round"/>';
+  s += '<path d="M44 57 h12 v9 q0 5 -6 5 q-6 0 -6 -5 z" fill="' + skinD + '"/>';
+  s += '<path d="M44 57 h12 v4 q-6 3.4 -12 0 z" fill="' + shade(skin, -0.3) + '" opacity=".5"/>';
+  s += '<ellipse cx="30.6" cy="45" rx="4.1" ry="5.4" fill="' + skin + '"/><ellipse cx="69.4" cy="45" rx="4.1" ry="5.4" fill="' + skin + '"/>';
+  s += '<ellipse cx="30.9" cy="45" rx="1.9" ry="2.8" fill="' + skinD + '"/><ellipse cx="69.1" cy="45" rx="1.9" ry="2.8" fill="' + skinD + '"/>';
+  s += '<ellipse cx="50" cy="42.5" rx="19.5" ry="21" fill="' + skin + '"/>';
+  s += '<ellipse cx="58.6" cy="46" rx="10.4" ry="16.6" fill="' + skinD + '" opacity=".2"/>';
+  s += '<ellipse cx="40.6" cy="31.4" rx="7" ry="4.4" fill="' + skinL + '" opacity=".5"/>';
   if(hs === 'wavy'){
-    s += '<path d="M28 46 q-3 -26 22 -26 q25 0 22 26 q-4 -9 -8 -6 q-3 -12 -14 -11 q-11 -1 -14 11 q-4 -3 -8 6 z" fill="' + h + '"/>';
-    s += '<path d="M28 44 q-6 14 -3 26 q5 -10 6 -20 z" fill="' + h + '"/><path d="M72 44 q6 14 3 26 q-5 -10 -6 -20 z" fill="' + h + '"/>';
+    s += '<path d="M27 47 q-7 16 -3 30 q6 -9 7 -21 z" fill="' + hairD + '"/><path d="M73 47 q7 16 3 30 q-6 -9 -7 -21 z" fill="' + hairD + '"/>';
+    s += '<path d="M27.5 46 q-3 -27 22.5 -27 q25.5 0 22.5 27 q-4.5 -9.5 -8.5 -6.5 q-3 -12.5 -14 -11.5 q-11 1 -14 11.5 q-4 -3 -8.5 6.5 z" fill="' + h + '"/>';
+    s += '<path d="M35 30 q8 -8 20 -6" stroke="' + hairL + '" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".85"/>';
   } else if(hs === 'short'){
-    s += '<path d="M30 42 q0 -20 20 -20 q20 0 20 20 q-6 -10 -20 -10 q-14 0 -20 10 z" fill="' + h + '"/>';
+    s += '<path d="M29.5 42 q0 -20.5 20.5 -20.5 q20.5 0 20.5 20.5 q-6.5 -10.5 -20.5 -10.5 q-14 0 -20.5 10.5 z" fill="' + h + '"/>';
+    s += '<path d="M35 29 q10 -7 22 -4" stroke="' + hairL + '" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>';
   } else if(hs === 'pony'){
-    s += '<path d="M30 42 q0 -20 20 -20 q20 0 20 20 q-6 -10 -20 -10 q-14 0 -20 10 z" fill="' + h + '"/>';
-    s += '<circle cx="73" cy="34" r="8" fill="' + h + '"/><path d="M73 42 q9 12 4 24 q-8 -10 -4 -24 z" fill="' + h + '"/>';
+    s += '<path d="M29.5 42 q0 -20.5 20.5 -20.5 q20.5 0 20.5 20.5 q-6.5 -10.5 -20.5 -10.5 q-14 0 -20.5 10.5 z" fill="' + h + '"/>';
+    s += '<circle cx="72.5" cy="33" r="7.6" fill="' + hairD + '"/>';
+    s += '<path d="M72 41 q10 13 4.5 25 q-8.5 -10 -4.5 -25 z" fill="' + h + '"/>';
+    s += '<path d="M35 29 q9 -7 20 -5" stroke="' + hairL + '" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>';
   } else if(hs === 'bob'){
-    s += '<path d="M29 52 q-2 -30 21 -30 q23 0 21 30 q-3 6 -7 4 q2 -24 -14 -24 q-16 0 -14 24 q-4 2 -7 -4 z" fill="' + h + '"/>';
+    s += '<path d="M28.5 50 q-2 -31 21.5 -31 q23.5 0 21.5 31 q-3 7 -7.5 4.5 q2 -25 -14 -25 q-16 0 -14 25 q-4.5 2.5 -7.5 -4.5 z" fill="' + h + '"/>';
+    s += '<path d="M36 30 q9 -7 20 -5" stroke="' + hairL + '" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".75"/>';
   } else if(hs === 'bun'){
-    s += '<circle cx="50" cy="18" r="9" fill="' + h + '"/>';
-    s += '<path d="M31 44 q0 -22 19 -22 q19 0 19 22 q-7 -11 -19 -11 q-12 0 -19 11 z" fill="' + h + '"/>';
+    s += '<circle cx="50" cy="17.5" r="8.6" fill="' + hairD + '"/>';
+    s += '<circle cx="47.5" cy="15.5" r="4.4" fill="' + hairL + '" opacity=".45"/>';
+    s += '<path d="M30.5 44 q0 -22.5 19.5 -22.5 q19.5 0 19.5 22.5 q-7 -11.5 -19.5 -11.5 q-12.5 0 -19.5 11.5 z" fill="' + h + '"/>';
   }
-  s += '<circle cx="43" cy="44" r="2.6" fill="#3B2A1A"/><circle cx="57" cy="44" r="2.6" fill="#3B2A1A"/>';
-  s += '<circle cx="43.8" cy="43" r=".8" fill="#fff"/><circle cx="57.8" cy="43" r=".8" fill="#fff"/>';
-  s += '<path d="M46 53 q4 4 8 0" stroke="#A9663F" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  s += '<path d="M38.6 37.4 q4.4 -2.2 8.4 -.6" stroke="' + hairD + '" stroke-width="1.7" fill="none" stroke-linecap="round" opacity=".75"/>';
+  s += '<path d="M53 36.8 q4 -1.6 8.4 .6" stroke="' + hairD + '" stroke-width="1.7" fill="none" stroke-linecap="round" opacity=".75"/>';
+  s += '<ellipse cx="42.6" cy="44.4" rx="4" ry="4.8" fill="#fff"/><ellipse cx="57.4" cy="44.4" rx="4" ry="4.8" fill="#fff"/>';
+  s += '<circle cx="43.2" cy="45" r="2.7" fill="#33231A"/><circle cx="56.8" cy="45" r="2.7" fill="#33231A"/>';
+  s += '<circle cx="43.9" cy="43.8" r="1.05" fill="#fff"/><circle cx="57.5" cy="43.8" r="1.05" fill="#fff"/>';
+  s += '<circle cx="42.2" cy="46.4" r=".55" fill="#fff" opacity=".8"/><circle cx="55.8" cy="46.4" r=".55" fill="#fff" opacity=".8"/>';
+  s += '<ellipse cx="36" cy="51.2" rx="4.4" ry="2.5" fill="#F0836F" opacity=".32"/><ellipse cx="64" cy="51.2" rx="4.4" ry="2.5" fill="#F0836F" opacity=".32"/>';
+  s += '<path d="M50.6 48.6 q-1.4 2.6 .4 3.1" stroke="' + shade(skin, -0.34) + '" stroke-width="1.5" fill="none" stroke-linecap="round"/>';
+  s += '<path d="M45.8 53.6 q4.2 4.2 8.4 0" stroke="#A9663F" stroke-width="2.1" fill="none" stroke-linecap="round"/>';
   var acc = p.acc;
   if(acc === 'beret'){
     s += '<path d="M26 30 q4 -16 24 -16 q20 0 24 14 q-24 8 -48 2 z" fill="#C8455C"/>';
-    s += '<circle cx="50" cy="12" r="4" fill="#C8455C"/>';
-    s += '<path d="M24 44 q6 8 6 18 q-6 -8 -6 -18 z" fill="#C8455C"/>';
+    s += '<path d="M32 25 q12 -7 26 -3" stroke="#E37A8C" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".8"/>';
+    s += '<circle cx="50" cy="11.5" r="3.6" fill="#B33A50"/>';
+    s += '<path d="M24 44 q6 8 6 18 q-6 -8 -6 -18 z" fill="#B33A50"/>';
   } else if(acc === 'glasses'){
-    s += '<g stroke="#3B2A1A" stroke-width="2" fill="none"><circle cx="43" cy="44" r="7"/><circle cx="57" cy="44" r="7"/><path d="M50 44 h0"/><path d="M36 43 h-4"/><path d="M64 43 h4"/></g>';
+    s += '<g fill="none" stroke="#3B2A1A" stroke-width="2"><circle cx="42.6" cy="44.4" r="7.4"/><circle cx="57.4" cy="44.4" r="7.4"/><path d="M50 44 h0"/><path d="M35.2 43.2 h-4.4"/><path d="M64.8 43.2 h4.4"/></g>';
+    s += '<path d="M38 40.4 q4 -2 8 -1" stroke="#fff" stroke-width="1.4" fill="none" opacity=".55"/>';
   } else if(acc === 'ears'){
     s += '<path d="M30 26 q20 -14 40 0" stroke="#8B5E3C" stroke-width="4" fill="none"/>';
     s += '<path d="M33 24 l-5 -12 l11 4 z" fill="#8B5E3C"/><path d="M67 24 l5 -12 l-11 4 z" fill="#8B5E3C"/>';
     s += '<path d="M33 22 l-3 -7 l6 2 z" fill="#E7B9A0"/><path d="M67 22 l3 -7 l-6 2 z" fill="#E7B9A0"/>';
     s += '<circle cx="50" cy="80" r="5" fill="#FFF3E2"/><circle cx="48" cy="79" r="1.3" fill="#8B5E3C"/><circle cx="52" cy="79" r="1.3" fill="#8B5E3C"/>';
   } else if(acc === 'cap'){
-    s += '<path d="M29 30 q2 -14 21 -14 q19 0 21 14 z" fill="#C9873C"/>';
-    s += '<path d="M29 30 q22 6 44 0 q0 5 -22 5 q-22 0 -22 -5 z" fill="#B4762F"/>';
-    s += '<path d="M50 31 q14 0 20 6 q-14 2 -20 -6 z" fill="#B4762F"/>';
+    s += '<path d="M28.5 30 q2 -14.5 21.5 -14.5 q19.5 0 21.5 14.5 z" fill="#C9873C"/>';
+    s += '<path d="M33 24 q11 -6 24 -3" stroke="#E0A55E" stroke-width="2" fill="none" opacity=".8"/>';
+    s += '<path d="M28.5 30 q22 6 43 0 q0 5.5 -21.5 5.5 q-21.5 0 -21.5 -5.5 z" fill="#B4762F"/>';
+    s += '<path d="M50 31 q14 0 20 6 q-14 2 -20 -6 z" fill="#A96B27"/>';
   } else if(acc === 'flag'){
     s += '<rect x="38" y="76" width="13" height="9" rx="1.5" fill="#20386B"/>';
     s += '<path d="M38 76 h13 M38 80.5 h13 M44.5 76 v9" stroke="#fff" stroke-width="1.6"/>';
     s += '<path d="M38 76 h13 M38 80.5 h13 M44.5 76 v9" stroke="#C8455C" stroke-width="1.6" stroke-dasharray="2 2"/>';
   }
+  s += '<path d="M11 38 a44 44 0 0 1 23 -25" stroke="#fff" stroke-width="3" fill="none" opacity=".28" stroke-linecap="round"/>';
   s += '</svg>';
   return s;
 }
