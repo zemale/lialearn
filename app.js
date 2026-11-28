@@ -321,7 +321,11 @@ function faceMini(ok){
 function render(){
   renderTop();
   if(!state.name || !state.grade){ view = 'onb'; return renderOnboarding(); }
-  if(view === 'lesson' && run){ if(run.stage === 'theory') return renderTheory(); return renderLesson(); }
+  if(view === 'lesson' && run){
+    if(run.stage === 'pick') return renderPick();
+    if(run.stage === 'theory') return renderTheory();
+    return renderLesson();
+  }
   if(view === 'result' && run) return renderResult();
   view = 'home';
   renderHome();
@@ -475,7 +479,7 @@ function startLesson(cid, idx){
   state.energy -= 1;
   if(wasFull) state.energyAt = Date.now();
   saveState();
-  run = {cid:cid, idx:idx, stage:'theory', tasks:tasksFor(cid, idx), ti:0, right:0, wrong:0, checked:false, correctNow:false, picked:null, answer:'', mErr:0, selL:null, matched:{}, matchedR:{}, order:[], pool:[]};
+  run = {cid:cid, idx:idx, stage:'pick', tv:null, tasks:tasksFor(cid, idx), ti:0, right:0, wrong:0, checked:false, correctNow:false, picked:null, answer:'', mErr:0, selL:null, matched:{}, matchedR:{}, order:[], pool:[]};
   beginTask();
   view = 'lesson';
   sTap();
@@ -526,17 +530,54 @@ function theoryOf(cid, idx){
 function charDock(){
   var who = COURSE_WHO[run.cid], pp = PEOPLE[who];
   var h = '<div class="charDock">';
-  h += '<button class="cdBtn" data-act="theory" aria-label="Теория"><span class="cdAva">' + personSVG(who) + '</span><span class="cdQ">?</span></button>';
+  h += '<button class="cdBtn" data-act="backPick" aria-label="Сменить подачу"><span class="cdAva">' + personSVG(who) + '</span><span class="cdQ">?</span></button>';
   h += '<span class="cdName">' + esc(pp.name) + '</span>';
   h += '</div>';
   return h;
 }
+function theoryView(cid, idx){
+  if(typeof TVIEWS === 'undefined' || !TVIEWS) return null;
+  return TVIEWS[cid + ':' + idx] || null;
+}
 function renderTheory(){
+  var tv = run.tv || 'lecture';
+  if(tv === 'story') return renderStoryView();
+  if(tv === 'quiz') return renderQuizView();
+  if(tv === 'chat') return renderChatView();
+  return renderLectureView();
+}
+function renderPick(){
+  var c = courseById(run.cid), l = c.lessons[run.idx];
+  var who = COURSE_WHO[c.id], pp = PEOPLE[who], v = theoryView(run.cid, run.idx);
+  var has = {story: !!(v && v.story), quiz: !!(v && v.quiz), chat: !!(v && v.chat)};
+  var h = '<div class="theory pickView">';
+  h += '<div class="thTop"><button class="closeX" data-act="exit">✕</button><span class="thBadge">Урок ' + (run.idx + 1) + '</span></div>';
+  h += '<p class="thCourse">' + esc(c.name) + '</p>';
+  h += '<h2 class="thTitle">' + esc(l.t) + '</h2>';
+  h += '<p class="pickLead">Как хочешь разобрать тему?</p>';
+  h += '<div class="pickGrid">';
+  h += '<button class="pickCard" data-act="pickView" data-view="lecture"><span class="pcEmoji">📘</span><b>Лекция</b><span>Коротко и по делу: правило, примеры, шпаргалка</span></button>';
+  h += '<button class="pickCard' + (has.story ? '' : ' soon') + '" data-act="pickView" data-view="story"><span class="pcEmoji">🎭</span><b>История</b><span>Сценка с героями: правило оживает в диалоге</span></button>';
+  h += '<button class="pickCard' + (has.quiz ? '' : ' soon') + '" data-act="pickView" data-view="quiz"><span class="pcEmoji">💬</span><b>С вопросами</b><span>Герой объясняет по шагам и проверяет, поняла ли ты</span></button>';
+  h += '<button class="pickCard' + (has.chat ? '' : ' soon') + '" data-act="pickView" data-view="chat"><span class="pcEmoji">📱</span><b>Переписка</b><span>Чат: можно спросить героя, он ответит</span></button>';
+  h += '</div>';
+  h += '<p class="note">Задания одинаковые — меняется только объяснение.</p>';
+  h += '</div>';
+  screen(h);
+  window.scrollTo(0, 0);
+}
+function thHead(kind){
+  var h = '<div class="thTop"><button class="closeX" data-act="exit">✕</button>';
+  h += '<span class="thBadge">' + kind + ' · урок ' + (run.idx + 1) + '</span>';
+  h += '<button class="thSwap" data-act="backPick">сменить</button></div>';
+  return h;
+}
+function renderLectureView(){
   var c = courseById(run.cid), l = c.lessons[run.idx];
   var who = COURSE_WHO[c.id], pp = PEOPLE[who], th = theoryOf(run.cid, run.idx);
   var h = '<div class="theory">';
   h += '<div class="thTop"><button class="closeX" data-act="exit">✕</button>';
-  h += '<span class="thBadge">Теория · урок ' + (run.idx + 1) + '</span></div>';
+  h += '<span class="thBadge">Лекция · урок ' + (run.idx + 1) + '</span><button class="thSwap" data-act="backPick">сменить</button></div>';
   h += '<div class="thHero"><div class="thAva">' + personSVG(who) + '</div>';
   h += '<div class="thSay"><b>' + esc(pp.name) + '</b><span>' + esc(pp.hi) + '</span></div></div>';
   h += '<p class="thCourse">' + esc(c.name) + '</p>';
@@ -556,6 +597,96 @@ function renderTheory(){
   h += '</div>';
   screen(h);
   window.scrollTo(0, 0);
+}
+function renderStoryView(){
+  var c = courseById(run.cid), l = c.lessons[run.idx], v = theoryView(run.cid, run.idx), st = v && v.story;
+  var h = '<div class="theory storyView">' + thHead('История');
+  h += '<p class="thCourse">' + esc(c.name) + '</p><h2 class="thTitle">' + esc(l.t) + '</h2>';
+  if(!st){
+    h += '<p class="thLead">Сценки для этого урока пока нет — открой лекцию.</p>';
+  } else {
+    if(st.scene) h += '<p class="stScene">' + esc(st.scene) + '</p>';
+    h += '<div class="stLines">';
+    st.lines.forEach(function(x){
+      h += '<div class="stRow"><span class="stAva">' + x[0] + '</span><div class="stBub"><b>' + esc(x[1]) + '</b><p>' + esc(x[2]) + '</p></div></div>';
+    });
+    h += '</div>';
+    if(st.moral) h += '<div class="thRule"><span>Правило из сценки</span><b>' + esc(st.moral) + '</b></div>';
+  }
+  h += '<div class="footerBar"><button class="btn green" data-act="toTasks">Понятно, к заданиям</button></div></div>';
+  screen(h);
+  window.scrollTo(0, 0);
+}
+function renderQuizView(){
+  var c = courseById(run.cid), l = c.lessons[run.idx], v = theoryView(run.cid, run.idx), qz = v && v.quiz;
+  var h = '<div class="theory quizView">' + thHead('С вопросами');
+  h += '<p class="thCourse">' + esc(c.name) + '</p><h2 class="thTitle">' + esc(l.t) + '</h2>';
+  if(!qz || !qz.length){
+    h += '<p class="thLead">Разбора с вопросами для этого урока пока нет — открой лекцию.</p>';
+    h += '<div class="footerBar"><button class="btn green" data-act="toTasks">К заданиям</button></div></div>';
+    screen(h); window.scrollTo(0, 0); return;
+  }
+  var st = run.qz || (run.qz = {at:0, picked:null, checked:false});
+  if(st.at >= qz.length) st.at = qz.length - 1;
+  var s = qz[st.at];
+  qz.forEach(function(x, i){
+    if(i > st.at) return;
+    var live = (i === st.at);
+    h += '<div class="qzStep' + (live ? '' : ' done') + '">';
+    h += '<p class="qzSay">' + esc(x.s) + '</p>';
+    if(!live){
+      h += '<p class="qzDone">✓ ' + esc(x.o[x.a]) + '</p>';
+    } else {
+      h += '<p class="qzQ">' + esc(x.q) + '</p><div class="opts">';
+      x.o.forEach(function(o, j){
+        var cls = 'opt';
+        if(st.checked){ if(j === x.a) cls += ' ok'; else if(j === st.picked) cls += ' bad'; }
+        h += '<button class="' + cls + '" data-act="qzPick" data-i="' + j + '"' + (st.checked ? ' disabled' : '') + '>';
+        h += '<span class="key">' + ['A','B','C','D'][j] + '</span>' + esc(o) + '</button>';
+      });
+      h += '</div>';
+      if(st.checked){
+        h += '<div class="qzWhy ' + (st.picked === x.a ? 'good' : 'bad') + '">' + (st.picked === x.a ? 'Верно! ' : 'Не совсем. ') + esc(x.why) + '</div>';
+      }
+    }
+    h += '</div>';
+  });
+  var last = st.at >= qz.length - 1;
+  h += '<div class="footerBar">';
+  if(!st.checked) h += '<button class="btn green" data-act="qzWait" disabled>Выбери ответ</button>';
+  else if(!last) h += '<button class="btn green" data-act="qzNext">Дальше</button>';
+  else h += '<button class="btn green" data-act="toTasks">Понятно, к заданиям</button>';
+  h += '</div></div>';
+  screen(h);
+  window.scrollTo(0, 0);
+}
+function renderChatView(){
+  var c = courseById(run.cid), l = c.lessons[run.idx], v = theoryView(run.cid, run.idx), ch = v && v.chat;
+  var who = ch && ch.with ? ch.with : COURSE_WHO[c.id], pp = PEOPLE[who];
+  var h = '<div class="theory chatView">' + thHead('Переписка');
+  h += '<p class="thCourse">' + esc(c.name) + '</p><h2 class="thTitle">' + esc(l.t) + '</h2>';
+  if(!ch){
+    h += '<p class="thLead">Переписки для этого урока пока нет — открой лекцию.</p>';
+    h += '<div class="footerBar"><button class="btn green" data-act="toTasks">К заданиям</button></div></div>';
+    screen(h); window.scrollTo(0, 0); return;
+  }
+  var st = run.ch || (run.ch = {used:{}, log: ch.msgs.slice()});
+  h += '<div class="chHead"><span class="chAva">' + personSVG(who) + '</span><div><b>' + esc(pp.name) + '</b><span>онлайн</span></div></div>';
+  h += '<div class="chBox">';
+  st.log.forEach(function(m){
+    h += '<div class="chMsg ' + (m[0] === 'me' ? 'me' : 'them') + '"><p>' + esc(m[1]) + '</p></div>';
+  });
+  h += '</div>';
+  h += '<p class="chHint">Быстрые вопросы:</p><div class="chQs">';
+  ch.qs.forEach(function(q, i){
+    h += '<button class="chQ' + (st.used[i] ? ' used' : '') + '" data-act="chAsk" data-i="' + i + '"' + (st.used[i] ? ' disabled' : '') + '>' + esc(q[0]) + '</button>';
+  });
+  h += '</div>';
+  h += '<div class="footerBar"><button class="btn green" data-act="toTasks">Понятно, к заданиям</button></div></div>';
+  screen(h);
+  window.scrollTo(0, 0);
+  var box = document.querySelector('.chBox');
+  if(box) box.scrollTop = box.scrollHeight;
 }
 function renderLesson(){
   var c = courseById(run.cid), l = c.lessons[run.idx], t = curTask();
@@ -781,6 +912,28 @@ document.addEventListener('click', function(e){
     var o2 = run.order.splice(i, 1)[0];
     if(o2) o2.used = false;
     sTap(); renderLesson(); return;
+  }
+  if(act === 'pickView'){
+    if(!run) return; run.tv = t.getAttribute('data-view') || 'lecture';
+    run.qz = null; run.ch = null; run.stage = 'theory'; sTap(); render(); return;
+  }
+  if(act === 'backPick'){ if(!run) return; run.stage = 'pick'; sTap(); render(); return; }
+  if(act === 'qzPick'){
+    if(!run) return; var vq = theoryView(run.cid, run.idx); var qz = vq && vq.quiz;
+    if(!qz) return; var stq = run.qz; if(!stq || stq.checked) return;
+    stq.picked = i; stq.checked = true;
+    if(i === qz[stq.at].a) sOk(); else sBad();
+    renderQuizView(); return;
+  }
+  if(act === 'qzNext'){
+    if(!run || !run.qz) return; run.qz.at++; run.qz.picked = null; run.qz.checked = false; sTap(); renderQuizView(); return;
+  }
+  if(act === 'chAsk'){
+    if(!run) return; var vc = theoryView(run.cid, run.idx); var ch = vc && vc.chat;
+    if(!ch || !ch.qs[i]) return; var stc = run.ch || (run.ch = {used:{}, log: ch.msgs.slice()});
+    if(stc.used[i]) return; stc.used[i] = 1;
+    stc.log.push(['me', ch.qs[i][0]]); stc.log.push(['them', ch.qs[i][1]]);
+    sTap(); renderChatView(); return;
   }
   if(act === 'toTasks'){ if(!run) return; run.stage = 'tasks'; beginTask(); sTap(); render(); window.scrollTo(0, 0); return; }
   if(act === 'theory'){ if(!run) return; run.stage = 'theory'; sTap(); render(); return; }
