@@ -39,7 +39,7 @@ function dayNum(){
 }
 function defaultState(){
   return {name:'', courses:['ru','lit','math','en','bio','geo','soft'], active:'ru',
-    xp:0, streak:0, lastDay:null, energy:ENERGY_MAX, energyAt:Date.now(), done:{}, sound:true};
+    xp:0, streak:0, lastDay:null, energy:ENERGY_MAX, energyAt:Date.now(), done:{}, sound:true, grade:null};
 }
 function loadState(){
   var s = null;
@@ -49,6 +49,9 @@ function loadState(){
   for(k in d){ if(!(k in s)) s[k] = d[k]; }
   if(!s.done || typeof s.done !== 'object') s.done = {};
   if(!s.courses || !s.courses.length) s.courses = d.courses.slice();
+  if(s.grade && !s.gMoved){ s.gMoved = 1; var dk, nk = {};
+    for(dk in s.done){ if(/^[a-z]+:[0-9]+$/.test(dk)) nk[s.grade + ':' + dk] = s.done[dk]; else nk[dk] = s.done[dk]; }
+    s.done = nk; }
   regenEnergy(s);
   return s;
 }
@@ -258,7 +261,18 @@ function courseById(id){
   for(var i = 0; i < COURSES.length; i++){ if(COURSES[i].id === id) return COURSES[i]; }
   return null;
 }
-function lessonKey(cid, idx){ return cid + ':' + idx; }
+function lessonKey(cid, idx){ return (state.grade || 'all') + ':' + cid + ':' + idx; }
+function gtasks(cid, idx){
+  var key = cid + ':' + idx;
+  if(typeof GTASKS === 'undefined' || !GTASKS || !GTASKS[key] || !state.grade) return null;
+  return GTASKS[key][state.grade] || null;
+}
+function tasksFor(cid, idx){
+  var g = gtasks(cid, idx);
+  if(g && g.length) return g;
+  var c = courseById(cid);
+  return c && c.lessons[idx] ? c.lessons[idx].tasks : [];
+}
 function lessonDone(cid, idx){ return !!state.done[lessonKey(cid, idx)]; }
 function isUnlocked(cid, idx){ return idx === 0 || lessonDone(cid, idx - 1); }
 function courseDone(cid){
@@ -306,7 +320,7 @@ function faceMini(ok){
 }
 function render(){
   renderTop();
-  if(!state.name){ view = 'onb'; return renderOnboarding(); }
+  if(!state.name || !state.grade){ view = 'onb'; return renderOnboarding(); }
   if(view === 'lesson' && run){ if(run.stage === 'theory') return renderTheory(); return renderLesson(); }
   if(view === 'result' && run) return renderResult();
   view = 'home';
@@ -314,13 +328,18 @@ function render(){
 }
 
 /* onboarding */
-var pickSet = null, pickName = '';
+var pickSet = null, pickName = '', pickGrade = null, onbStep = 0;
+var GRADE_LIST = [5, 6, 7, 8];
 function renderOnboarding(){
   if(!pickSet) pickSet = {};
+  if(!pickName && state.name) pickName = state.name;
+  if(!pickGrade && state.grade) pickGrade = state.grade;
+  if(onbStep === 0) return renderGradeStep();
   var h = '<div class="onb">';
   h += '<div class="onbLia">' + liaSVG() + '</div>';
   h += '<h1>Привет! Я Лия</h1>';
   h += '<p class="lead">Я не учу — я болею за тебя. Выбери курсы и скажи, как тебя зовут.</p>';
+  h += '<button class="gradePill big" data-act="onbGrade">' + pickGrade + ' класс <span>· изменить</span></button>';
   h += '<div class="pickGrid">';
   COURSES.forEach(function(c){
     h += '<button class="pickCard' + (pickSet[c.id] ? ' on' : '') + '" data-act="pick" data-id="' + c.id + '">';
@@ -338,6 +357,24 @@ function renderOnboarding(){
   onbBtn();
   if(!pickName) setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 60);
 }
+function renderGradeStep(){
+  var h = '<div class="onb">';
+  h += '<div class="onbLia">' + liaSVG() + '</div>';
+  h += '<h1>В каком ты классе?</h1>';
+  h += '<p class="lead">Подберу задания по уровню: у каждого класса свой набор. Потом можно поменять — прогресс по классам не смешается.</p>';
+  h += '<div class="gradeGrid">';
+  GRADE_LIST.forEach(function(g){
+    var on = pickGrade === g;
+    h += '<button class="gradeCard' + (on ? ' on' : '') + '" data-act="onbSetGrade" data-i="' + g + '">';
+    h += '<b>' + g + '</b><span>класс</span>' + (on ? '<i>✓</i>' : '') + '</button>';
+  });
+  h += '</div>';
+  h += '<p class="note">Если ты в 9-м или старше — жми 8: задания будут посильнее.</p>';
+  h += '<button class="btn green" data-act="onbNext"' + (pickGrade ? '' : ' disabled') + '>Дальше</button>';
+  h += '</div>';
+  screen(h);
+  window.scrollTo(0, 0);
+}
 function onbBtn(){
   var b = $('#onbBtn'); if(!b) return;
   var n = Object.keys(pickSet || {}).length;
@@ -347,11 +384,12 @@ function onbBtn(){
 }
 function doOnbStart(){
   var n = Object.keys(pickSet || {}).length;
-  if(!n || (pickName || '').trim().length < 2) return;
+  if(!n || (pickName || '').trim().length < 2 || !pickGrade) return;
   state.name = pickName.trim();
+  state.grade = pickGrade;
   state.courses = COURSES.map(function(c){ return c.id; }).filter(function(id){ return pickSet[id]; });
   state.active = state.courses[0];
-  saveState(); sWin(); render();
+  saveState(); sWin(); onbStep = 0; render();
 }
 
 /* home */
@@ -372,6 +410,7 @@ function renderHome(){
   h += '<h1>Привет, ' + esc(state.name) + '!</h1><p>' + esc(liaLine()) + '</p></div>';
   h += '<span class="spark s1">✨</span><span class="spark s2">✨</span><span class="spark s3">✨</span>';
   h += '<div class="liaArt">' + liaSVG() + '</div></div>';
+  h += '<div class="gradeBar"><button class="gradePill" data-act="gradeSheet"><b>' + (state.grade || 6) + ' класс</b><span>· изменить</span></button></div>';
   h += '<div class="chipRow">';
   state.courses.forEach(function(id){
     var cc = courseById(id); if(!cc) return;
@@ -422,8 +461,7 @@ function renderHome(){
 
 /* lesson */
 function curTask(){
-  var c = courseById(run.cid);
-  return c && c.lessons[run.idx] ? c.lessons[run.idx].tasks[run.ti] : null;
+  return run && run.tasks ? (run.tasks[run.ti] || null) : null;
 }
 function minsLeft(){
   if(state.energy >= ENERGY_MAX) return 0;
@@ -437,7 +475,7 @@ function startLesson(cid, idx){
   state.energy -= 1;
   if(wasFull) state.energyAt = Date.now();
   saveState();
-  run = {cid:cid, idx:idx, stage:'theory', ti:0, right:0, wrong:0, checked:false, correctNow:false, picked:null, answer:'', mErr:0, selL:null, matched:{}, matchedR:{}, order:[], pool:[]};
+  run = {cid:cid, idx:idx, stage:'theory', tasks:tasksFor(cid, idx), ti:0, right:0, wrong:0, checked:false, correctNow:false, picked:null, answer:'', mErr:0, selL:null, matched:{}, matchedR:{}, order:[], pool:[]};
   beginTask();
   view = 'lesson';
   sTap();
@@ -472,7 +510,7 @@ function footerHTML(){
     h += '<div><b>' + esc(run.correctNow ? pp.ok : pp.bad) + '</b>';
     if(t && t.why) h += '<span class="why">' + esc(t.why) + '</span>';
     h += '</div></div>';
-    var last = run.ti >= courseById(run.cid).lessons[run.idx].tasks.length - 1;
+    var last = run.ti >= run.tasks.length - 1;
     h += '<button class="btn green" data-act="next">' + (last ? 'К результату' : 'Дальше') + '</button>';
   } else {
     var ready = taskReady();
@@ -513,7 +551,7 @@ function renderTheory(){
   } else {
     h += '<p class="thLead">Сейчас разберём тему и сразу проверим на заданиях.</p>';
   }
-  h += '<div class="thHint">Дальше — 4 задания. Можно ошибаться: разбор будет после каждого.</div>';
+  h += '<div class="thHint">Дальше — ' + run.tasks.length + ' задания. Можно ошибаться: разбор будет после каждого.</div>';
   h += '<div class="footerBar"><button class="btn green" data-act="toTasks">Понятно, к заданиям</button></div>';
   h += '</div>';
   screen(h);
@@ -522,7 +560,7 @@ function renderTheory(){
 function renderLesson(){
   var c = courseById(run.cid), l = c.lessons[run.idx], t = curTask();
   if(!t){ return finishLesson(); }
-  var total = l.tasks.length;
+  var total = run.tasks.length;
   var pct = Math.round(((run.ti + (run.checked ? 1 : 0)) / total) * 100);
   var h = '<div class="lessonHead"><button class="closeX" data-act="exit">✕</button>';
   h += '<div class="prog"><i style="width:' + pct + '%"></i></div>';
@@ -598,8 +636,7 @@ function checkAnswer(){
   setTimeout(function(){ var f = $('#footer'); if(f && f.scrollIntoView) f.scrollIntoView({block:'nearest'}); }, 40);
 }
 function nextTask(){
-  var l = courseById(run.cid).lessons[run.idx];
-  if(run.ti >= l.tasks.length - 1) return finishLesson();
+  if(run.ti >= run.tasks.length - 1) return finishLesson();
   run.ti++;
   beginTask();
   sTap();
@@ -672,6 +709,20 @@ function openPerson(id){
   h += '<button class="btn green" data-act="closeSheet">Понятно</button></div>';
   openSheet(h);
 }
+function openGrades(){
+  var h = '<h2>Класс</h2><p class="sub">Задания подбираются под класс, а прогресс у каждого класса свой.</p><div class="gradeGrid small">';
+  GRADE_LIST.forEach(function(g){
+    var on = state.grade === g;
+    h += '<button class="gradeCard' + (on ? ' on' : '') + '" data-act="setGrade" data-i="' + g + '"><b>' + g + '</b><span>класс</span>' + (on ? '<i>✓</i>' : '') + '</button>';
+  });
+  h += '</div><p class="note">Смена класса не стирает прогресс: вернёшься — всё на месте.</p><button class="btn green" data-act="closeSheet">Готово</button>';
+  openSheet(h);
+}
+function setGrade(g){
+  if(!g) return;
+  state.grade = g;
+  saveState(); sTap(); closeSheet(); render();
+}
 function openCourses(){
   var h = '<h2>Курсы</h2><p class="sub">Выбери, что учить. Можно сколько угодно.</p><div class="pickGrid">';
   COURSES.forEach(function(c){
@@ -698,6 +749,11 @@ document.addEventListener('click', function(e){
     sTap(); renderOnboarding(); return;
   }
   if(act === 'onbStart'){ doOnbStart(); return; }
+  if(act === 'onbSetGrade'){ pickGrade = i; sTap(); renderOnboarding(); return; }
+  if(act === 'onbNext'){ if(!pickGrade){ toast('Сначала выбери класс'); return; } if(state.name){ state.grade = pickGrade; saveState(); sTap(); render(); return; } onbStep = 1; sTap(); renderOnboarding(); return; }
+  if(act === 'onbGrade'){ onbStep = 0; renderOnboarding(); return; }
+  if(act === 'gradeSheet'){ openGrades(); return; }
+  if(act === 'setGrade'){ setGrade(i); return; }
   if(act === 'switch'){ state.active = id; saveState(); sTap(); render(); return; }
   if(act === 'allCourses'){ openCourses(); return; }
   if(act === 'toggleCourse'){
