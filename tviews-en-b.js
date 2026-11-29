@@ -1,0 +1,68 @@
+/* LiaLearn — подачи теории: английский 8-14 */
+(function(){
+var T = window.TVIEWS = window.TVIEWS || {};
+function S(k, scene, lines, moral, quiz, who, msgs, qs){
+  T[k] = {
+    story: {scene: scene, lines: lines, moral: moral},
+    quiz: quiz.map(function(q){ return {s:q[0], q:q[1], o:q[2], a:q[3], why:q[4]}; }),
+    chat: {with: who, msgs: msgs, qs: qs}
+  };
+}
+
+S("en:8", "Джулия и Света сравнивают два рюкзака в магазине и учатся говорить «больше», «лучше», «самый».",
+[["🇬🇧","Джулия","Этот рюкзак bigger — больше. Короткие слова получают -er."],["🙂","Света","А если слово длинное?"],["🇬🇧","Джулия","Тогда more: more expensive — дороже. Сравниваем два предмета — говорим than: bigger than that one."],["🙂","Света","А «самый большой»?"],["🇬🇧","Джулия","The biggest — с the и -est. Для длинных: the most expensive."],["🙂","Света","А good?"],["🇬🇧","Джулия","Good — better — the best. Плохой: bad — worse — the worst. Их просто запоминают."],["🙂","Света","То есть правило есть, но есть и исключения?"],["🇬🇧","Джулия","Как всегда в английском. Зато сравнивать теперь умеешь."]],
+"Сравнение: короткое слово + -er (bigger), длинное — more (more interesting). Превосходная: the + -est / the most. Исключения: good — better — the best, bad — worse — the worst.",
+[["Шаг 1","Как сказать «этот дом больше»?",["This house is bigger","This house is more big","This house is biggest"],0,"Короткое слово big удваивает согласную и получает -er: bigger."],["Шаг 2","Как сказать «самая интересная книга»?",["the most interesting book","the interestingest book","the more interesting book"],0,"Длинные слова — the most."],["Шаг 3","Сравни good",["better","gooder","more good"],0,"Good — исключение: better, а превосходная — the best."]],
+"julia",
+[["them","Какой телефон лучше — этот или тот?"],["me","This one is better. Он... cheaper?"],["them","Cheaper — правильно! А если скажешь more expensive — дороже."],["me","А самый дешёвый?"],["them","The cheapest. Видишь, -est на конце."]],
+[["Когда -er, а когда more?","Односложные и короткие (big, easy) — -er. Длинные (expensive, interesting) — more."],["Зачем than?","Than — «чем»: bigger than me. Без него сравнение неполное."],["Как сказать «хуже»?","Worse. Превосходная — the worst."],["Нужен ли the в превосходной?","Почти всегда: the biggest, the best. Потому что предмет один такой."]]);
+
+S("en:9", "Джулия объясняет Свете, когда говорить can, must и should, на примере школьных правил.",
+[["🇬🇧","Джулия","Can — могу, умею: I can swim. Must — должен, обязан: You must wear a uniform."],["🙂","Света","А should?"],["🇬🇧","Джулия","Should — стоит, совет: You should sleep more. Не обязан, но лучше так."],["🙂","Света","А отрицание?"],["🇬🇧","Джулия","Can't, mustn't, shouldn't. Mustn't — нельзя, запрещено."],["🙂","Света","А вопрос?"],["🇬🇧","Джулия","Can you help me? Should I go? После них нет to: can swim, не can to swim."],["🙂","Света","То есть to только у must?"],["🇬🇧","Джулия","Нет! У всех трёх без to. Must wear, should sleep, can swim."]],
+"Модальные: can (умею/можно), must (должен), should (совет). После них — глагол без to. Отрицания: can't, mustn't (нельзя), shouldn't.",
+[["Шаг 1","Как сказать «Я умею плавать»?",["I can swim","I can to swim","I swim can"],0,"После can глагол без to."],["Шаг 2","Что значит «You mustn't run here»?",["Здесь нельзя бегать","Здесь нужно бегать","Здесь можно бегать"],0,"Mustn't — строгий запрет."],["Шаг 3","Выбери совет",["You should drink water","You must drink water","You can drink water"],0,"Should — мягкий совет, must — обязанность."]],
+"julia",
+[["them","У нас в школе новое правило: нельзя опаздывать. Как сказать?"],["me","You mustn't be late?"],["them","Точно! А если это просто совет, не правило?"],["me","You shouldn't be late."],["them","Идеально. Must — нельзя, should — лучше не надо."]],
+[["Чем must отличается от should?","Must — обязанность или запрет (mustn't). Should — совет, рекомендация."],["Почему can to swim неверно?","Модальные глаголы соединяются с инфинитивом без to."],["Как попросить разрешение?","Can I ...? или May I ...? May — формальнее."],["Что значит «I can't come»?","Я не могу прийти. Can't — не могу, невозможно."]]);
+
+S("en:10", "Джулия и Света готовят салат и разбираются, когда much, many, some и any.",
+[["🇬🇧","Джулия","Сколько у нас яблок? How many apples? Many — для того, что считаем."],["🙂","Света","А вода?"],["🇬🇧","Джулия","How much water? Much — для несчитаемого: вода, сахар, время."],["🙂","Света","А some и any?"],["🇬🇧","Джулия","Some — в утверждении: I need some sugar. Any — в вопросе и отрицании: Do we have any salt?"],["🙂","Света","А если я уверена, что соль есть?"],["🇬🇧","Джулия","Тогда можно some и в вопросе: Can I have some water? Это вежливая просьба."],["🙂","Света","Поняла: считаемое — many, несчитаемое — much."],["🇬🇧","Джулия","И не забудь: much и many чаще в вопросах и отрицаниях, в утверждении — a lot of."]],
+"Much — несчитаемое (water, time), many — считаемое (apples, books). Some — утверждение, any — вопрос/отрицание. В утверждении чаще a lot of.",
+[["Шаг 1","Как спросить «сколько денег»?",["How much money?","How many money?","How much moneys?"],0,"Money несчитаемое — much."],["Шаг 2","Выбери верное",["I have some apples","I have any apples","I have much apples"],0,"Утверждение и считаемое — some."],["Шаг 3","Что поставить в вопросе: «У нас есть сахар?»",["Do we have any sugar?","Do we have some sugar?","Do we have many sugar?"],0,"Вопрос — any, а sugar несчитаемое."]],
+"julia",
+[["them","Готовим салат. Что нужно купить?"],["me","We need some tomatoes and some cheese."],["them","Отлично. А если чего-то нет?"],["me","We don't have any onions."],["them","Правильно! Any в отрицании."]],
+[["Когда much, а когда many?","Many — считаемое (many books). Much — несчитаемое (much water)."],["Почему a lot of?","В утверждениях звучит自然нее и проще: I have a lot of friends."],["Можно ли some в вопросе?","Да, в просьбах и предложениях: Can I have some tea? Would you like some cake?"],["Что значит «How many»?","«Сколько» для считаемых предметов: How many sisters do you have?"]]);
+
+S("en:11", "Джулия проверяет Свету по исключениям во множественном числе и придумывает для них рифмы.",
+[["🇬🇧","Джулия","Обычно просто +s: book — books. Но есть слова-бунтари."],["🙂","Света","Например?"],["🇬🇧","Джулия","Man — men, woman — women, child — children, foot — feet, tooth — teeth."],["🙂","Света","А mouse?"],["🇬🇧","Джулия","Mice! И fish остаётся fish, даже если их много."],["🙂","Света","Это как запомнить?"],["🇬🇧","Джулия","Группами: человек — man/men, woman/women, child/children. Части тела — foot/feet, tooth/teeth."],["🙂","Света","А people?"],["🇬🇧","Джулия","People — уже множественное от person. One person, two people."]],
+"Исключения: man — men, woman — women, child — children, foot — feet, tooth — teeth, mouse — mice, person — people. Fish и sheep не меняются.",
+[["Шаг 1","Множественное от child?",["children","childs","childes"],0,"Child — children, классическое исключение."],["Шаг 2","Множественное от foot?",["feet","foots","footes"],0,"Foot — feet, как tooth — teeth."],["Шаг 3","Как сказать «два человека»?",["two people","two persons","two peoples"],0,"В обычной речи — people. Persons — официально-юридическое."]],
+"julia",
+[["them","Быстрый тест: mouse во множественном?"],["me","Mice?"],["them","Верно! А woman?"],["me","Women. Я запомнила: man — men."],["them","Отлично, теперь не перепутаешь."]],
+[["Почему children, а не childs?","Это древняя форма множественного числа, сохранилась как исключение."],["Fish или fishes?","Обычно fish: three fish. Fishes — только про разные виды рыб, в научных текстах."],["Что такое people?","Множественное от person: one person — two people."],["Есть ли правило для исключений?","Общего нет, но многие меняют гласную: man/men, foot/feet, tooth/teeth."]]);
+
+S("en:12", "Джулия и Света строят планы на выходные и учатся говорить «собираюсь».",
+[["🇬🇧","Джулия","В субботу я собираюсь в кино. I'm going to go to the cinema."],["🙂","Света","Почему go to go? Странно."],["🇬🇧","Джулия","Going to — конструкция плана, а go — само действие. Можно короче: I'm going to the cinema."],["🙂","Света","А если я не уверена?"],["🇬🇧","Джулия","Тогда maybe или probably: I'm probably going to stay home."],["🙂","Света","А разница с will?"],["🇬🇧","Джулия","Will — решил в момент речи или предсказание. Going to — план уже созрел."],["🙂","Света","То есть если я давно решила — going to?"],["🇬🇧","Джулия","Да. I'm going to learn guitar — уже решила. I'll help you — решила прямо сейчас."]],
+"Going to — заранее запланированное: I'm going to visit my grandma. Will — решение в момент речи или прогноз. Вопрос: Are you going to...?",
+[["Шаг 1","Как сказать «Я собираюсь учить английский»?",["I'm going to learn English","I'm go to learn English","I going learn English"],0,"Конструкция: am/is/are + going to + глагол."],["Шаг 2","Что выбрать для решения «прямо сейчас»?",["I'll help you","I'm going to help you","I help you"],0,"Спонтанное решение — will (I'll)."],["Шаг 3","Как спросить о планах?",["Are you going to come?","Do you going to come?","You are going come?"],0,"Вопрос: are перед подлежащим."]],
+"julia",
+[["them","Какие планы на лето?"],["me","I'm going to visit my grandma."],["them","Здорово! А как спросить про мои?"],["me","What are you going to do?"],["them","Идеально! Именно так и спрашивают о планах."]],
+[["Going to или will?","План заранее — going to. Решение сейчас или предсказание — will."],["Как построить отрицание?","I'm not going to sleep. Not ставится после am/is/are."],["Можно ли going to без глагола?","В разговоре да: I'm going to the shop — «иду в магазин». Но это уже про движение."],["Что значит «It's going to rain»?","Скоро пойдёт дождь — прогноз по признакам."]]);
+
+S("en:13", "Джулия расспрашивает Свету о поездке и показывает, как строить вопросы в прошедшем времени.",
+[["🇬🇧","Джулия","Ты была в Сочи? Were you in Sochi? С be — просто меняем порядок."],["🙂","Света","А с обычным глаголом?"],["🇬🇧","Джулия","Did you like it? Did — помощник, like — первая форма."],["🙂","Света","А если «где ты была»?"],["🇬🇧","Джулия","Where were you? Вопросительное слово впереди, дальше как обычно."],["🙂","Света","А «что ты ела»?"],["🇬🇧","Джулия","What did you eat? Не ate! После did всегда первая форма."],["🙂","Света","Поняла: did тащит всё прошедшее на себя."],["🇬🇧","Джулия","Точно. И короткие ответы: Yes, I did / No, I didn't."]],
+"Вопрос в Past Simple: Did + подлежащее + первая форма глагола. С be — Was/Were + подлежащее. После did глагол не в прошедшем времени.",
+[["Шаг 1","Как спросить «Ты смотрел фильм?»",["Did you watch the film?","Did you watched the film?","Do you watched the film?"],0,"После did — watch, первая форма."],["Шаг 2","Как спросить «Ты был дома?»",["Were you at home?","Did you be at home?","Did you were at home?"],0,"Be в прошедшем — were/was, без did."],["Шаг 3","Что неверно?",["Where did you went?","Where did you go?","Where were you?"],0,"После did нельзя went — только go."]],
+"julia",
+[["them","Расскажи, как прошла поездка. Я спрошу по-английски!"],["me","Okay!"],["them","Did you like the sea?"],["me","Yes, I did! It was beautiful."],["them","Отлично, ты ответила правильно: Yes, I did."]],
+[["Почему не «Did you went»?","Did уже показывает прошедшее время, поэтому смысловой глагол стоит в первой форме."],["Как ответить коротко?","Yes, I did / No, I didn't. С be: Yes, I was / No, I wasn't."],["Куда ставить вопросительное слово?","В самое начало: What did you see? Where were you?"],["Чем вопрос с be отличается?","Там нет did: порядок меняется местами — Were you...? Was he...?"]]);
+
+S("en:14", "Джулия собирает со Светой предложение по кусочкам и объясняет, почему порядок слов так важен.",
+[["🇬🇧","Джулия","Английский любит порядок: кто — что делает — что. I read books."],["🙂","Света","А если «вчера»?"],["🇬🇧","Джулия","Yesterday I read books или I read books yesterday. Время можно в начало или в конец."],["🙂","Света","А место?"],["🇬🇧","Джулия","Тоже в конец: I read books at home. Но не между глаголом и объектом."],["🙂","Света","А прилагательное?"],["🇬🇧","Джулия","Перед существительным: a big red ball. Цвет ближе к предмету, чем размер."],["🙂","Света","А наречие?"],["🇬🇧","Джулия","Usually, often — перед глаголом: I usually read. Но после be: I am usually tired."]],
+"Порядок: подлежащее — глагол — дополнение (I read books). Обстоятельство времени/места — в начало или конец. Прилагательные перед существительным, наречия частоты — перед глаголом.",
+[["Шаг 1","Какое предложение верное?",["I usually go to school by bus","I go usually to school by bus","Usually I go school by bus"],0,"Наречие частоты стоит перед смысловым глаголом."],["Шаг 2","Как правильно?",["a big red ball","a red big ball","big a red ball"],0,"Порядок: размер → цвет → предмет."],["Шаг 3","Где место обстоятельства?",["I play football in the park","I play in the park football","In the park I football play"],0,"Место обычно в конце предложения."]],
+"julia",
+[["them","Собери предложение: books / I / read / usually"],["me","I usually read books."],["them","Идеально! А куда поставить «in the evening»?"],["me","I usually read books in the evening."],["them","Вот теперь это звучит как настоящий английский."]],
+[["Почему порядок слов так важен?","В английском почти нет падежей, поэтому роль слова определяется местом: The dog bit the man ≠ The man bit the dog."],["Куда ставить not?","После be или вспомогательного: I am not tired, I don't like it."],["Где стоит наречие частоты?","Перед смысловым глаголом (I often read), но после be (I am often tired)."],["Как строится вопрос?","Вспомогательный глагол вперёд: Do you read? Are you tired? Where do you live?"]]);
+
+})();
