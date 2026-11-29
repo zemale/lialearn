@@ -14,7 +14,13 @@ var PEOPLE = {
   ivan: {name:'Иван', age:15, role:'География', emoji:'🗺', skin:'#EBC196', hair:'#5B3A22', shirt:'#E0A64B', bg:'#FFF3DF', hairStyle:'short', acc:'cap',
     hi:'Я карту нарисовал по памяти. Сверим?', ok:'Точно по компасу!', bad:'Бывает. Карты тоже врут.'},
   larisa:{name:'Лариса Евгеньевна', age:34, role:'Мягкие навыки', emoji:'💬', skin:'#F6D8C2', hair:'#6A4432', shirt:'#9B7DF0', bg:'#EFE9FF', hairStyle:'bun', acc:'none',
-    hi:'Тут можно ошибаться. Правда.', ok:'Ты очень внимательна к себе.', bad:'Это не провал, это опыт.'}
+    hi:'Тут можно ошибаться. Правда.', ok:'Ты очень внимательна к себе.', bad:'Это не провал, это опыт.'},
+  olga: {name:'Оля', age:13, role:'История', emoji:'🏛', skin:'#F7D6BC', hair:'#7A4A2B', shirt:'#C97B4A', bg:'#FFF0E2', hairStyle:'bob', acc:'glasses',
+    hi:'У меня в голове 2 341 дата. Начнём?', ok:'Точно! И год верный.', bad:'Ничего, даты тоже путаются.'},
+  arseny: {name:'Арсений', age:14, role:'Физика', emoji:'⚡', skin:'#EFC49A', hair:'#3A2A20', shirt:'#4A7FB5', bg:'#E7F1FB', hairStyle:'short', acc:'none',
+    hi:'Я тут собрал катапульту. Проверим?', ok:'Работает! Я же говорил.', bad:'Ладно, переделаю схему.'},
+  zhenya: {name:'Женя', age:13, role:'Химия', emoji:'⚗️', skin:'#F2D3BE', hair:'#2F2A2A', shirt:'#3E9E8A', bg:'#E6F7F2', hairStyle:'pony', acc:'glasses',
+    hi:'Без стихов. Только формулы.', ok:'Логично. Принимается.', bad:'Эмоции в сторону — разберём по фактам.'}
 };
 
 var CHAPTERS = {
@@ -24,9 +30,12 @@ var CHAPTERS = {
   en:['Основы','Времена и сравнения','Планы и порядок слов'],
   bio:['Клетка и царства','Организм человека','Экосистемы'],
   geo:['Карта и масштаб','Планета и климат','Зоны и вода'],
-  soft:['Я и эмоции','Общение и границы','Планы и устойчивость']
+  soft:['Я и эмоции','Общение и границы','Планы и устойчивость'],
+  hist:['Древний мир','Античность и Рим','Средние века'],
+  phys:['Явления и измерение','Молекулы и движение','Силы и давление'],
+  chem:['Вещества и атомы','Реакции и растворы','Соли и бытовая химия']
 };
-var COURSE_WHO = {ru:'masha', lit:'masha', math:'denis', en:'julia', bio:'sasha', geo:'ivan', soft:'larisa'};
+var COURSE_WHO = {ru:'masha', lit:'masha', math:'denis', en:'julia', bio:'sasha', geo:'ivan', soft:'larisa', hist:'olga', phys:'arseny', chem:'zhenya'};
 
 /* ---------- state ---------- */
 function todayStr(){
