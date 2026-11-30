@@ -59,8 +59,8 @@
 .sceneMoral{border-color:#EAD9A8;background:#FFFCF2}
 .sceneMoralTitle{margin:0 0 5px;font-size:15px;font-weight:800;color:#8A6212;line-height:1.35}
 .sceneMoral .sceneGo{background:#C79A2E}
-.sceneNav{display:flex;gap:7px;justify-content:center;margin-top:11px}
-.sceneDot{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:17px;cursor:pointer;
+.sceneNav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:11px}
+.sceneDot{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:15px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;padding:0}
 .sceneDot.on{border-color:#5563C9;background:#EEF0FF}
 
