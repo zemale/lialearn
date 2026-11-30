@@ -20,7 +20,11 @@ var PEOPLE = {
   arseny: {name:'Арсений', age:14, role:'Физика', emoji:'⚡', skin:'#EFC49A', hair:'#3A2A20', shirt:'#4A7FB5', bg:'#E7F1FB', hairStyle:'short', acc:'none',
     hi:'Я тут собрал катапульту. Проверим?', ok:'Работает! Я же говорил.', bad:'Ладно, переделаю схему.'},
   zhenya: {name:'Женя', age:13, role:'Химия', emoji:'⚗️', skin:'#F2D3BE', hair:'#2F2A2A', shirt:'#3E9E8A', bg:'#E6F7F2', hairStyle:'pony', acc:'glasses',
-    hi:'Без стихов. Только формулы.', ok:'Логично. Принимается.', bad:'Эмоции в сторону — разберём по фактам.'}
+    hi:'Без стихов. Только формулы.', ok:'Логично. Принимается.', bad:'Эмоции в сторону — разберём по фактам.'},
+  liza: {name:'Лиза', age:13, role:'Астрономия', emoji:'🌌', skin:'#F8D8C4', hair:'#4B3A6B', shirt:'#5B6BC0', bg:'#E8E9FF', hairStyle:'wavy', acc:'none',
+    hi:'Погасим свет — и пойдём смотреть на небо.', ok:'Точно! И созвездие верное.', bad:'Ничего, даже Птолемей путался.'},
+  lena: {name:'Лена', age:14, role:'Экология', emoji:'🌿', skin:'#F3D2B0', hair:'#6A4A2E', shirt:'#4C9E5F', bg:'#E8F7E6', hairStyle:'pony', acc:'none',
+    hi:'Перчатки взяла. Начнём с двора?', ok:'Вот это по делу!', bad:'Ничего, природа терпеливая.'}
 };
 
 var CHAPTERS = {
@@ -33,9 +37,11 @@ var CHAPTERS = {
   soft:['Я и эмоции','Общение и границы','Планы и устойчивость'],
   hist:['Древний мир','Античность и Рим','Средние века'],
   phys:['Явления и измерение','Молекулы и движение','Силы и давление'],
-  chem:['Вещества и атомы','Реакции и растворы','Соли и бытовая химия']
+  chem:['Вещества и атомы','Реакции и растворы','Соли и бытовая химия'],
+  astro:['Небо и свет','Планеты и звёзды','Вселенная'],
+  eco:['Связи и системы','Ресурсы и отходы','Климат и дело']
 };
-var COURSE_WHO = {ru:'masha', lit:'masha', math:'denis', en:'julia', bio:'sasha', geo:'ivan', soft:'larisa', hist:'olga', phys:'arseny', chem:'zhenya'};
+var COURSE_WHO = {ru:'masha', lit:'masha', math:'denis', en:'julia', bio:'sasha', geo:'ivan', soft:'larisa', hist:'olga', phys:'arseny', chem:'zhenya', astro:'liza', eco:'lena'};
 
 /* ---------- state ---------- */
 function todayStr(){
