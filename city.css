@@ -1,0 +1,35 @@
+/* Город персонажей */
+.cityFab{position:fixed;right:16px;bottom:20px;z-index:30;display:none;align-items:center;gap:6px;
+  padding:11px 16px;border:none;border-radius:999px;background:linear-gradient(180deg,#5FA85E,#3F8F55);
+  color:#fff;font-size:15px;font-weight:700;box-shadow:0 6px 18px rgba(47,143,82,.4);cursor:pointer}
+.cityFab span{font-size:13px;opacity:.95}
+.cityWrap{padding:0 0 26px}
+.cityTop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin:2px 0 10px}
+.cityTop h2{font-size:19px;margin:0 0 3px}
+.cityTop p{margin:0;font-size:12.5px;color:var(--ink-2);line-height:1.4;max-width:270px}
+.cityX{border:none;background:var(--cream);color:var(--ink-2);width:32px;height:32px;border-radius:50%;font-size:15px;cursor:pointer;flex:0 0 auto}
+.cityBar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:8px}
+.cstat{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700;color:var(--ink)}
+.cityPhase{margin-left:auto;background:var(--cream);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.cityStage{border-radius:18px;overflow:hidden;border:2px solid #D8E6C0;background:#D5E8B4;box-shadow:0 6px 16px rgba(60,90,40,.12)}
+.cityStage svg{display:block;width:100%;height:auto}
+.cityHint{font-size:12px;color:var(--ink-2);line-height:1.45;margin:9px 2px 12px}
+.buildHead{display:flex;align-items:baseline;gap:8px;margin:0 2px 7px}
+.buildHead b{font-size:14.5px}
+.buildHead span{font-size:11.5px;color:var(--ink-2)}
+.buildRow{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.buildCard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 6px;border-radius:14px;
+  border:2px solid var(--line);background:#fff;cursor:pointer;font:inherit}
+.buildCard .be{font-size:22px;line-height:1.1}
+.buildCard .bt{font-size:11.5px;font-weight:700;color:var(--ink);text-align:center;line-height:1.25}
+.buildCard .bc{font-size:11px;color:var(--amber-d);font-weight:700}
+.buildCard.on{border-color:#9ED8A8;background:#F1FBF2}
+.buildCard.on .bc{color:var(--green-d)}
+.cityName{font-size:11px;font-weight:700;fill:#4A3A26;font-family:inherit}
+.citySign{font-size:11px;font-weight:800;fill:#9E4034;letter-spacing:2px;font-family:inherit}
+.cw{cursor:pointer;transition:opacity .35s}
+.cwWalking .cwLegL{animation:cwStepA .38s infinite alternate}
+.cwWalking .cwLegR{animation:cwStepB .38s infinite alternate}
+@keyframes cwStepA{from{transform:translate(0,0)}to{transform:translate(2px,0)}}
+@keyframes cwStepB{from{transform:translate(-2px,0)}to{transform:translate(0,0)}}
+.cityHouse{transition:transform .3s}
