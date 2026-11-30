@@ -263,10 +263,7 @@ function cityMapSVG(){
   s += '<circle cx="500" cy="330" r="86" fill="#F3E7CC" opacity=".55"/>';
   s += '<circle cx="500" cy="330" r="86" fill="none" stroke="#DCCBAB" stroke-width="2" stroke-dasharray="8 8" opacity=".7"/>';
   s += citySchoolSVG();
-  var built = (state.city && state.city.built) || [];
-  for(i = 0; i < CITY_BUILD.length; i++){
-    if(built.indexOf(CITY_BUILD[i].id) >= 0) s += cityBuildSVG(CITY_BUILD[i]);
-  }
+  /* постройки убраны — площадь остаётся пустой и зелёной */
   var ids = Object.keys(CITY_HOME).sort(function(a, b){ return CITY_HOME[a].y - CITY_HOME[b].y; });
   for(i = 0; i < ids.length; i++) s += cityHouseSVG(ids[i]);
   s += '<g id="cityWalk"></g>';
@@ -412,11 +409,11 @@ function cityStart(){
 
 /* экран города */
 function cityEnsure(){
-  if(!state.city || typeof state.city !== 'object') state.city = {built:[]};
-  if(!state.city.built) state.city.built = [];
+  if(!state.city || typeof state.city !== 'object') state.city = {};
+  if(!state.city.seen) state.city.seen = [];
   return state.city;
 }
-function cityBuilt(id){ return cityEnsure().built.indexOf(id) >= 0; }
+function cityBuilt(id){ return false; }
 function cityBuildCost(id){
   var i;
   for(i = 0; i < CITY_BUILD.length; i++) if(CITY_BUILD[i].id === id) return CITY_BUILD[i].cost;
@@ -440,27 +437,16 @@ function cityStatsHTML(){
   for(i = 0; i < ids.length; i++) if(cityStage(ids[i]) > 1) up++;
   return '<span class="cstat">⭐ ' + state.xp + '</span><span class="cstat">🏠 ' + ids.length + '</span><span class="cstat">🌱 выросло: ' + up + '</span>';
 }
-function cityBuildCardsHTML(){
-  var h = '', i, b, on;
-  h += '<div class="buildHead"><b>Стройка</b><span>за звёзды ⭐</span></div><div class="buildRow">';
-  for(i = 0; i < CITY_BUILD.length; i++){
-    b = CITY_BUILD[i]; on = cityBuilt(b.id);
-    h += '<button class="buildCard' + (on ? ' on' : '') + '" data-act="buildCity" data-id="' + b.id + '">';
-    h += '<span class="be">' + b.emoji + '</span>';
-    h += '<span class="bt">' + esc(b.name) + '</span>';
-    h += '<span class="bc">' + (on ? 'готово' : b.cost + ' ⭐') + '</span>';
-    h += '</button>';
-  }
-  return h + '</div>';
-}
+function firstSceneId(){ return CITY_SCENES.length ? CITY_SCENES[0].id : ''; }
 function renderCity(){
   var h = '<div class="cityWrap">';
-  h += '<div class="cityTop"><div><h2>🏙 Город персонажей</h2><p>Дома растут, когда ты проходишь уроки. Постройки — за звёзды.</p></div>';
+  h += '<div class="cityTop"><div><h2>🏙 Город персонажей</h2><p>Дома растут, когда ты проходишь уроки.</p></div>';
   h += '<button class="cityX" data-act="cityHome">✕</button></div>';
   h += '<div class="cityBar">' + cityStatsHTML() + '<span class="cityPhase" id="cityPhaseLbl">🌅 Утро</span></div>';
   h += '<div class="cityStage">' + cityMapSVG() + '</div>';
   h += '<p class="cityHint">Утром все идут в школу, днём — к друзьям, вечером домой. Ночью Лиза одна смотрит на звёзды.</p>';
-  h += cityBuildCardsHTML();
+  h += '<button class="sceneBtn" data-act="scene" data-id="' + firstSceneId() + '">' +
+       '<span class="sbe">🎬</span><span class="sbt">Смотреть сценку<em>' + CITY_SCENES.length + ' истории из жизни города</em></span></button>';
   h += '</div>';
   return h;
 }
@@ -512,22 +498,288 @@ document.addEventListener('click', function(e){
     window.scrollTo(0, 0);
   } else if(act === 'cityHome'){
     view = 'home'; render();
-  } else if(act === 'buildCity'){
-    cityBuildDo(t.getAttribute('data-id'));
+  } else if(act === 'scene'){
+    citySceneOpen(t.getAttribute('data-id'));
+  } else if(act === 'sceneNext'){
+    citySceneNext();
+  } else if(act === 'sceneClose'){
+    citySceneClose();
+  } else if(act === 'scenePick'){
+    citySceneOpen(t.getAttribute('data-id'));
   }
 });
 (function cityDemoHook(){
   var q = String(location.search || '');
-  if(q.indexOf('demo=city') < 0) return;
+  if(q.indexOf('demo=') < 0) return;
   if(!state.name){
     state.name = 'Соня'; state.grade = 6;
     state.courses = COURSES.map(function(c){ return c.id; });
     state.active = 'ru';
   }
   if(state.xp < 140) state.xp = 140;
-  var c = cityEnsure();
-  if(!c.built.length) c.built = ['fountain','market','cinema','post'];
+  cityEnsure();
   view = 'city';
   try{ saveState(); }catch(e){}
-  setTimeout(function(){ render(); }, 30);
+  setTimeout(function(){ render(); if(q.indexOf('demo=scene') >= 0) citySceneOpen(CITY_SCENES[0].id); }, 30);
 })();
+
+/* ===== отношения персонажей ===== */
+var CITY_REL = [
+  {a:'masha', b:'zhenya', type:'friend', why:'Соседи: вместе идут в школу. Женя делает вид, что стихи — пустяк, но книги у Маши берёт.'},
+  {a:'zhenya', b:'liza', type:'rival', why:'Женя сказал, что звёзды — «просто газ». Лиза перестала с ним разговаривать.'},
+  {a:'masha', b:'julia', type:'rival', why:'Маша назвала английский «не литературой». Джулия обиделась до сих пор.'},
+  {a:'julia', b:'zhanne', type:'friend', why:'Жанна учит Джулию манерам, Джулия её — живому английскому.'},
+  {a:'liza', b:'denis', type:'friend', why:'Лиза смотрит, Денис считает. Крыша Лизы — лучшая обсерватория города.'},
+  {a:'denis', b:'arseny', type:'friend', why:'Денис считает, Арсений строит. Пока не подерутся — изобретают.'},
+  {a:'artem', b:'denis', type:'rival', why:'Спор: что важнее — доказательство или цифра. Так и не помирились.'},
+  {a:'sasha', b:'lena', type:'friend', why:'Саша изучает жизнь, Лена её защищает. Вместе чистят школьный двор.'},
+  {a:'arseny', b:'sasha', type:'rival', why:'Арсений хотел запустить фикус катапультой. Саша не простила.'},
+  {a:'ivan', b:'lena', type:'rival', why:'На карте Ивана нет свалки. Лена говорит: «Такая карта врёт».'},
+  {a:'ivan', b:'olga', type:'friend', why:'Он рисует карты прошлого, она знает все даты. Вдвоём собирают экспедицию.'},
+  {a:'larisa', b:'artem', type:'friend', why:'Лариса учит Артёма слышать людей, он её — спорить по правилам.'}
+];
+function cityRel(a, b){
+  var i, r;
+  for(i = 0; i < CITY_REL.length; i++){
+    r = CITY_REL[i];
+    if((r.a === a && r.b === b) || (r.a === b && r.b === a)) return r;
+  }
+  return null;
+}
+
+/* ===== сценки ===== */
+var CITY_SCENES = [
+  {
+    id:'stars', emoji:'🌌', title:'Спор о звёздах', subject:'Астрономия · Математика',
+    cast:['liza','denis'], rel:{a:'liza', b:'denis'},
+    why:'Лиза дружит с Денисом и поссорилась с Женей. Денис приходит на крышу первым.',
+    lines:[
+      {w:'denis', t:'Лиза, ты третий день молчишь. Женя сказал что-то глупое?'},
+      {w:'liza', t:'Он сказал, что звёзды — «просто газ». И что смотреть на них бессмысленно.'},
+      {w:'denis', t:'А ты что ответила?'},
+      {w:'liza', t:'Ничего. Я не умею спорить. Я умею только смотреть.'},
+      {w:'denis', t:'Тогда давай я дам тебе число. Сколько звёзд видно глазом?'},
+      {w:'liza', t:'Около шести тысяч. Но это только то, что видно отсюда.'},
+      {w:'denis', t:'Отлично. Теперь берём кусочек неба, считаем в нём звёзды и умножаем на всю площадь.'},
+      {w:'liza', t:'То есть математика может посчитать то, чего я даже не вижу?'},
+      {w:'denis', t:'Математика — это телескоп, который не надо таскать на крышу.'},
+      {w:'liza', t:'Тогда завтра иду к Жене с числом. Пусть попробует сказать, что это «просто газ».'}
+    ],
+    moral:{title:'Математика видит дальше телескопа', text:'Звёзды считают не глазами, а умножением. Умное число отвечает на вопрос, на который не ответит даже самый большой телескоп.'},
+    xp:12
+  },
+  {
+    id:'note', emoji:'✉️', title:'Записка', subject:'Русский язык',
+    cast:['zhenya','masha'], rel:{a:'masha', b:'zhenya'},
+    why:'Женя поссорился с Лизой и пришёл к Маше — соседке и другу.',
+    lines:[
+      {w:'zhenya', t:'Маша, помоги. Лиза со мной не разговаривает с той дурацкой фразы про газ.'},
+      {w:'masha', t:'Значит, надо написать записку. Диктуй.'},
+      {w:'zhenya', t:'«Лиза, ты неправа».'},
+      {w:'masha', t:'Стоп. Ты хочешь помириться или выиграть спор?'},
+      {w:'zhenya', t:'Помириться. Просто я не умею признавать, что был неправ.'},
+      {w:'masha', t:'Тогда убираем «неправа», ставим запятую — и получается «Лиза, ты…». Кто?'},
+      {w:'zhenya', t:'«Лиза, ты была права». Но это же признание.'},
+      {w:'masha', t:'Правда — это то, что ты правда хочешь сказать. Пиши: «Лиза, извини. Я был глупый. Пойдём смотреть звёзды?»'},
+      {w:'zhenya', t:'Одно слово поменял — и это уже не ссора.'},
+      {w:'masha', t:'Одно слово и одна запятая. Русский язык — это кнопка «отменить» для того, что ты уже сказал.'}
+    ],
+    moral:{title:'Запятая решает, кем ты был', text:'«Казнить нельзя помиловать» — помнишь? Одна запятая меняет смысл всего письма. Прежде чем отправить — перечитай: то ли ты вообще сказал?'},
+    xp:12
+  },
+  {
+    id:'tea', emoji:'🫖', title:'Ровно пять', subject:'Английский · Этикет',
+    cast:['julia','zhanne'], rel:{a:'julia', b:'zhanne'},
+    why:'Джулия в ссоре с Машей. Мадам Жанна — её друг и учитель хороших манер.',
+    lines:[
+      {w:'zhanne', t:'Джулия, ты ходишь как туча. Что случилось?'},
+      {w:'julia', t:'Маша сказала, что английский — «не литература». Как будто мой предмет второй сорт.'},
+      {w:'zhanne', t:'И ты ответила?'},
+      {w:'julia', t:'Сказала, что она зануда. Теперь не разговариваем.'},
+      {w:'zhanne', t:'Тогда пригласи её на чай. Five o’clock — ровно пять.'},
+      {w:'julia', t:'А если она опоздает на десять минут? Тогда это уже не five o’clock.'},
+      {w:'zhanne', t:'Вот именно. Время — часть приглашения. Как и вежливость.'},
+      {w:'julia', t:'То есть я должна быть вежливой с той, кто меня обидела?'},
+      {w:'zhanne', t:'Вежливость — не награда за хорошее поведение. Это ключ, который открывает чужую дверь.'},
+      {w:'julia', t:'Ладно. Напишу: «Tea at five, please be on time». И подпишусь по-английски.'},
+      {w:'zhanne', t:'Вот теперь ты не переводишь слова. Ты говоришь.'}
+    ],
+    moral:{title:'Вежливость — это чужой устав', text:'Вежливость — не одно правило для всех, а умение прочитать правила чужого дома. Выучи язык — и узнаешь, во сколько у них на самом деле пять часов.'},
+    xp:12
+  },
+  {
+    id:'candy', emoji:'🍬', title:'Один фантик', subject:'Экология',
+    cast:['lena','sasha'], rel:{a:'sasha', b:'lena'},
+    why:'Лена в ссоре с Иваном из-за карты без свалки. Саша — её друг и напарник по двору.',
+    lines:[
+      {w:'lena', t:'Саша, ты видела карту Ивана? У него весь наш район чистый. Свалки вообще нет.'},
+      {w:'sasha', t:'Может, он просто не хотел рисовать плохое?'},
+      {w:'lena', t:'Карта, на которой нет проблемы, — это не карта. Это открытка.'},
+      {w:'sasha', t:'И что ты предлагаешь? Спорить с ним до выпускного?'},
+      {w:'lena', t:'Нет. Предлагаю убрать двор и позвать его с собой.'},
+      {w:'sasha', t:'Ты же злишься на него.'},
+      {w:'lena', t:'Злюсь. Но фантик от этого не исчезнет.'},
+      {w:'sasha', t:'Ладно. Тогда начинаем с этого. Один фантик — не мусор.'},
+      {w:'lena', t:'Один — не мусор. Тысяча — уже свалка. А тысяча — это одно и то же действие тысячу раз.'},
+      {w:'sasha', t:'Тогда позовём Ивана и нарисуем новую карту. С фантиками.'}
+    ],
+    moral:{title:'Город начинается с фантика', text:'Большой мусор — это маленький мусор, повторённый много раз. Один фантик в кармане ничего не стоит. Тысяча фантиков в кармане — это уже характер.'},
+    xp:12
+  },
+  {
+    id:'proof', emoji:'⚖️', title:'Доказательство против цифры', subject:'Обществознание · Математика',
+    cast:['artem','denis'], rel:{a:'artem', b:'denis'},
+    why:'Артём и Денис — давние соперники: один требует доказательств, другой — цифр.',
+    lines:[
+      {w:'artem', t:'Денис, вот ты говоришь «по данным». А кто эти данные собрал?'},
+      {w:'denis', t:'Я собрал. Триста измерений. Вот таблица.'},
+      {w:'artem', t:'Триста измерений — это ещё не доказательство. Это триста чисел.'},
+      {w:'denis', t:'А твоё «доказательство» без чисел — это просто красивая фраза.'},
+      {w:'artem', t:'Значит, соревнуемся. Ты берёшь утверждение и доказываешь цифрами.'},
+      {w:'denis', t:'А ты берёшь мои цифры и объясняешь, что они значат.'},
+      {w:'artem', t:'Договорились. Первое: в школе стало больше желающих в кружок.'},
+      {w:'denis', t:'Двадцать три человека в сентябре, сорок один в ноябре. Рост почти в два раза.'},
+      {w:'artem', t:'Стоп. А сколько всего учеников? Если школа выросла, то и кружок вырос сам по себе.'},
+      {w:'denis', t:'…Тогда нужна доля, а не число. Вот теперь ты меня поймал.'},
+      {w:'artem', t:'А ты меня — тем, что без твоей таблицы я бы этого не заметил.'}
+    ],
+    moral:{title:'Аргумент — это цифра с объяснением', text:'Цифра без объяснения — шум. Объяснение без цифры — мнение. Доказательство появляется там, где одно встречает другое.'},
+    xp:14
+  },
+  {
+    id:'catapult', emoji:'⚡', title:'Катапульта и фикус', subject:'Физика · Биология',
+    cast:['arseny','sasha'], rel:{a:'arseny', b:'sasha'},
+    why:'Арсений и Саша поссорились: он хотел запустить её фикус, чтобы проверить траекторию.',
+    lines:[
+      {w:'arseny', t:'Саша, я извиниться. Я не должен был брать твой фикус без спроса.'},
+      {w:'sasha', t:'Ты его в катапульту посадил. Он живой, между прочим.'},
+      {w:'arseny', t:'Я хотел проверить угол вылета. Расчёт был красивый.'},
+      {w:'sasha', t:'Расчёт был красивый. А фикус — в горшке на полу.'},
+      {w:'arseny', t:'Понял. Физика не отменяет того, что предмет чей-то.'},
+      {w:'sasha', t:'И что растение — живое. Оно не груз для опыта.'},
+      {w:'arseny', t:'Тогда давай иначе. Я сделаю полив с расчётом: сколько воды и под каким углом.'},
+      {w:'sasha', t:'Вот это уже интересно. Только сначала спроси фикус. Шучу. Спроси меня.'},
+      {w:'arseny', t:'Саша, можно я проверю систему полива на твоём фикусе?'},
+      {w:'sasha', t:'Можно. И если сработает — прощаю.'},
+      {w:'arseny', t:'Тогда считаем капли. Наука начинается с разрешения.'}
+    ],
+    moral:{title:'Эксперимент без согласия — не эксперимент', text:'Физика работает с телами, но тела бывают чьими-то и живыми. Сначала спроси — потом считай. Это тоже часть точности.'},
+    xp:14
+  }
+];
+var citySceneObj = null, citySceneI = 0;
+
+function citySceneFind(id){
+  var i;
+  for(i = 0; i < CITY_SCENES.length; i++) if(CITY_SCENES[i].id === id) return CITY_SCENES[i];
+  return CITY_SCENES[0];
+}
+function citySceneSeen(id){
+  var c = cityEnsure();
+  return !!(c.seen && c.seen.indexOf(id) >= 0);
+}
+function citySceneOpen(id){
+  citySceneObj = citySceneFind(id);
+  citySceneI = 0;
+  view = 'scene';
+  if(typeof sTap === 'function') sTap();
+  render();
+  window.scrollTo(0, 0);
+}
+function citySceneNext(){
+  if(!citySceneObj) return;
+  if(citySceneI < citySceneObj.lines.length) citySceneI++;
+  if(typeof sTap === 'function') sTap();
+  render();
+  window.scrollTo(0, 0);
+}
+function citySceneClose(){
+  var sc = citySceneObj;
+  if(sc && citySceneI >= sc.lines.length && !citySceneSeen(sc.id)){
+    var c = cityEnsure();
+    if(!c.seen) c.seen = [];
+    c.seen.push(sc.id);
+    state.xp += sc.xp || 10;
+    try{ saveState(); }catch(e){}
+    if(typeof sOk === 'function') sOk();
+  }
+  citySceneObj = null;
+  view = 'city';
+  render();
+  window.scrollTo(0, 0);
+}
+function citySceneFig(id, x, y, act){
+  var k = act ? 3.7 : 3.1;
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + k + ')" opacity="' + (act ? 1 : 0.72) + '">' + cityFigure(id) + '</g>';
+}
+function citySceneStageHTML(sc){
+  var s = '<div class="sceneStage"><svg viewBox="0 0 400 215" preserveAspectRatio="xMidYMid meet">';
+  s += '<defs><linearGradient id="sceneSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9F2FA"/><stop offset="1" stop-color="#DDEBC8"/></linearGradient></defs>';
+  s += '<rect width="400" height="215" fill="url(#sceneSky)"/>';
+  s += '<ellipse cx="200" cy="196" rx="240" ry="36" fill="#C9E0A4"/>';
+  var cur = sc.lines[citySceneI] ? sc.lines[citySceneI].w : null;
+  var n = sc.cast.length, i, x;
+  for(i = 0; i < n; i++){
+    x = n === 1 ? 200 : (n === 2 ? (i === 0 ? 118 : 288) : (60 + i * 140));
+    s += citySceneFig(sc.cast[i], x, 192, sc.cast[i] === cur);
+  }
+  s += '</svg></div>';
+  return s;
+}
+function citySceneRelHTML(sc){
+  var r = sc.rel ? cityRel(sc.rel.a, sc.rel.b) : null, pa, pb;
+  if(!r) return '';
+  pa = PEOPLE[r.a] || {name:'?'};
+  pb = PEOPLE[r.b] || {name:'?'};
+  var fr = r.type === 'friend';
+  return '<div class="sceneRel ' + (fr ? 'fr' : 'rv') + '">' +
+    '<span class="srTag">' + (fr ? '👥 друзья' : '⚔️ в ссоре') + '</span>' +
+    '<span class="srTxt"><b>' + esc(pa.name) + '</b> и <b>' + esc(pb.name) + '</b> — ' + esc(r.why) + '</span></div>';
+}
+function citySceneBoxHTML(sc){
+  var h = '<div class="sceneWrap">';
+  h += '<div class="sceneTop"><div><h2>' + sc.emoji + ' ' + esc(sc.title) + '</h2><p>' + esc(sc.subject) + '</p></div>';
+  h += '<button class="cityX" data-act="sceneClose">✕</button></div>';
+  h += citySceneRelHTML(sc);
+  h += citySceneStageHTML(sc);
+  if(citySceneI < sc.lines.length){
+    var ln = sc.lines[citySceneI], p = PEOPLE[ln.w] || {name:'—'};
+    h += '<div class="sceneCard"><div class="sceneWho">' + (p.emoji || '') + '<b>' + esc(p.name) + '</b><span>' + (citySceneI + 1) + ' / ' + sc.lines.length + '</span></div>';
+    h += '<p class="sceneTxt">' + esc(ln.t) + '</p>';
+    h += '<button class="sceneGo" data-act="sceneNext">' + (citySceneI === sc.lines.length - 1 ? 'Мораль →' : 'Дальше →') + '</button></div>';
+  } else {
+    h += '<div class="sceneCard sceneMoral"><div class="sceneWho"><b>Мораль</b><span>' + esc(sc.subject) + '</span></div>';
+    h += '<p class="sceneMoralTitle">' + esc(sc.moral.title) + '</p>';
+    h += '<p class="sceneTxt">' + esc(sc.moral.text) + '</p>';
+    h += '<button class="sceneGo" data-act="sceneClose">' + (citySceneSeen(sc.id) ? 'Назад в город' : '+ ' + (sc.xp || 12) + ' ⭐ · В город') + '</button></div>';
+  }
+  h += '<div class="sceneNav">';
+  var i;
+  for(i = 0; i < CITY_SCENES.length; i++){
+    h += '<button class="sceneDot' + (CITY_SCENES[i].id === sc.id ? ' on' : '') + '" data-act="scenePick" data-id="' + CITY_SCENES[i].id + '" title="' + esc(CITY_SCENES[i].title) + '">' + CITY_SCENES[i].emoji + '</button>';
+  }
+  h += '</div></div>';
+  return h;
+}
+var cityPrevScene = render;
+render = function(){
+  if(view === 'scene' && citySceneObj){
+    renderTop();
+    var sc = document.getElementById('screen');
+    if(sc) sc.innerHTML = citySceneBoxHTML(citySceneObj);
+    cityUpdateFab();
+    return;
+  }
+  cityPrevScene();
+};
+
+render = function(){
+  if(view === 'scene' && citySceneObj){
+    renderTop();
+    var sc = document.getElementById('screen');
+    if(sc) sc.innerHTML = citySceneBoxHTML(citySceneObj);
+    cityUpdateFab();
+    return;
+  }
+  cityPrevScene();
+};
