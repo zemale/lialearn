@@ -103,37 +103,32 @@ function shade(hex, f){
 function liaSVG(cls){
   var s = '<svg class="' + (cls || '') + '" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">';
   s += '<defs>';
-  s += '<radialGradient id="liaBody" cx="36%" cy="26%" r="82%"><stop offset="0" stop-color="#FFC96E"/><stop offset=".6" stop-color="#F6A83E"/><stop offset="1" stop-color="#E1851F"/></radialGradient>';
-  s += '<radialGradient id="liaBelly" cx="45%" cy="30%" r="80%"><stop offset="0" stop-color="#FFF0D2"/><stop offset="1" stop-color="#FFD79B"/></radialGradient>';
+  s += '<radialGradient id="liaMane" cx="38%" cy="30%" r="82%"><stop offset="0" stop-color="#F7B34A"/><stop offset=".62" stop-color="#E08F22"/><stop offset="1" stop-color="#BF6A12"/></radialGradient>';
+  s += '<radialGradient id="liaFace" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#FFDF9E"/><stop offset=".72" stop-color="#F8C066"/><stop offset="1" stop-color="#E29A32"/></radialGradient>';
   s += '</defs>';
-  s += '<ellipse cx="100" cy="179" rx="50" ry="8" fill="#C1761C" opacity=".22"/>';
-  var i, a, x, y;
-  for(i = 0; i < 14; i++){
-    a = (Math.PI * 2 / 14) * i - Math.PI / 2;
-    x = 100 + Math.cos(a) * 63; y = 106 + Math.sin(a) * 63;
-    s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="18.5" fill="' + (i % 2 ? '#F08F28' : '#FFB454') + '"/>';
+  var pts = [], i, ang, rr;
+  for(i = 0; i < 18; i++){
+    ang = Math.PI * 2 * i / 18;
+    rr = (i % 2) ? 76 : 64;
+    pts.push((100 + Math.cos(ang) * rr).toFixed(1) + ',' + (104 + Math.sin(ang) * rr).toFixed(1));
   }
-  s += '<circle cx="100" cy="106" r="61" fill="url(#liaBody)"/>';
-  s += '<ellipse cx="63" cy="60" rx="15" ry="13.5" fill="#F49A2E" transform="rotate(-22 63 60)"/>';
-  s += '<ellipse cx="137" cy="60" rx="15" ry="13.5" fill="#F49A2E" transform="rotate(22 137 60)"/>';
-  s += '<ellipse cx="64" cy="61" rx="8" ry="7" fill="#FFC9A2" transform="rotate(-22 64 61)"/>';
-  s += '<ellipse cx="136" cy="61" rx="8" ry="7" fill="#FFC9A2" transform="rotate(22 136 61)"/>';
-  s += '<path d="M100 47 q-8 -14 3 -20 q4 9 12 6 q-4 9 -15 14 z" fill="#FFBE5E"/>';
-  s += '<ellipse cx="100" cy="130" rx="33" ry="25" fill="url(#liaBelly)"/>';
+  s += '<polygon points="' + pts.join(' ') + '" fill="url(#liaMane)"/>';
+  s += '<circle cx="100" cy="106" r="52" fill="url(#liaFace)"/>';
+  s += '<circle cx="62" cy="66" r="13" fill="#F3AE48"/><circle cx="62" cy="66" r="7" fill="#DD8A24"/>';
+  s += '<circle cx="138" cy="66" r="13" fill="#F3AE48"/><circle cx="138" cy="66" r="7" fill="#DD8A24"/>';
   s += '<g class="liaEyes">';
-  s += '<ellipse cx="79" cy="95" rx="11" ry="12.5" fill="#fff"/><ellipse cx="121" cy="95" rx="11" ry="12.5" fill="#fff"/>';
-  s += '<circle cx="80.5" cy="96" r="7.4" fill="#3A2614"/><circle cx="119.5" cy="96" r="7.4" fill="#3A2614"/>';
-  s += '<circle cx="78.4" cy="92.6" r="2.9" fill="#fff"/><circle cx="117.4" cy="92.6" r="2.9" fill="#fff"/>';
-  s += '<circle cx="83.6" cy="100" r="1.4" fill="#fff" opacity=".85"/><circle cx="122.6" cy="100" r="1.4" fill="#fff" opacity=".85"/>';
+  s += '<ellipse cx="82" cy="94" rx="9" ry="10" fill="#fff"/><ellipse cx="118" cy="94" rx="9" ry="10" fill="#fff"/>';
+  s += '<circle cx="83" cy="95" r="6.1" fill="#3A2614"/><circle cx="117" cy="95" r="6.1" fill="#3A2614"/>';
+  s += '<circle cx="81" cy="92" r="2.3" fill="#fff"/><circle cx="115" cy="92" r="2.3" fill="#fff"/>';
   s += '</g>';
-  s += '<path d="M68 78 q7 -4 14 -2" stroke="#D97C17" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".65"/>';
-  s += '<path d="M118 76 q7 -2 14 2" stroke="#D97C17" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".65"/>';
-  s += '<ellipse cx="63" cy="114" rx="9" ry="6" fill="#FF8C5A" opacity=".35"/><ellipse cx="137" cy="114" rx="9" ry="6" fill="#FF8C5A" opacity=".35"/>';
-  s += '<path d="M94 112 q6 -4 12 0 q-3 6 -6 6 q-3 0 -6 -6 z" fill="#8A4B22"/>';
-  s += '<path d="M100 118 q0 7 -8 8 M100 118 q0 7 8 8" stroke="#8A4B22" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
-  s += '<ellipse cx="74" cy="156" rx="14" ry="10" fill="#FFC97E"/><ellipse cx="126" cy="156" rx="14" ry="10" fill="#FFC97E"/>';
-  s += '<path d="M69 156 h0 M74 158 h0 M79 156 h0 M121 156 h0 M126 158 h0 M131 156 h0" stroke="#E08C2B" stroke-width="2" stroke-linecap="round"/>';
-  s += '<path d="M30 96 a74 74 0 0 1 34 -46" stroke="#fff" stroke-width="5" fill="none" opacity=".3" stroke-linecap="round"/>';
+  s += '<path d="M66 80 q9 -5 17 -2" stroke="#C9761A" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".6"/>';
+  s += '<path d="M117 78 q9 -3 17 2" stroke="#C9761A" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".6"/>';
+  s += '<ellipse cx="57" cy="112" rx="8" ry="5.5" fill="#F0836F" opacity=".32"/><ellipse cx="143" cy="112" rx="8" ry="5.5" fill="#F0836F" opacity=".32"/>';
+  s += '<ellipse cx="100" cy="118" rx="17" ry="13" fill="#FFE7B8" opacity=".9"/>';
+  s += '<path d="M92 112 q8 -5 16 0 q-2 7 -8 7 q-6 0 -8 -7 z" fill="#8A4B22"/>';
+  s += '<path d="M100 119 q0 6 -6 7 M100 119 q0 6 6 7" stroke="#8A4B22" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+  s += '<path d="M92 131 q8 5 16 0" stroke="#8A4B22" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  s += '<path d="M30 96 a74 74 0 0 1 34 -46" stroke="#fff" stroke-width="5" fill="none" opacity=".28" stroke-linecap="round"/>';
   s += '</svg>';
   return s;
 }
@@ -435,6 +430,7 @@ function renderHome(){
   h += '<h1>Привет, ' + esc(state.name) + '!</h1><p>' + esc(liaLine()) + '</p></div>';
   h += '<span class="spark s1">✨</span><span class="spark s2">✨</span><span class="spark s3">✨</span>';
   h += '<div class="liaArt">' + liaSVG() + '</div></div>';
+  h += '<button class="homeCity" data-act="city"><span class="hcIc">🏙</span><span class="hcTx"><b>Город персонажей</b><i>13 домов · загляни в гости и потрать ☀️</i></span><span class="hcGo">›</span></button>';
   h += '<div class="gradeBar"><button class="gradePill" data-act="gradeSheet"><b>' + (state.grade || 6) + ' класс</b><span>· изменить</span></button></div>';
   h += '<div class="chipRow">';
   state.courses.forEach(function(id){

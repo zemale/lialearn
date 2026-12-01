@@ -41,7 +41,7 @@ zhanne:{wall:'#F9EDF1',floor:'#E3D2C9',
  shop:[{id:'roses',e:'🌹',n:'ваза с розами',c:2,x:88,y:76},{id:'cloth',e:'🧵',n:'скатерть',c:3,x:40,y:84},{id:'service',e:'🫖',n:'сервиз',c:4,x:68,y:66},{id:'mirror',e:'🪞',n:'зеркало в раме',c:5,x:30,y:38},{id:'armchair',e:'🪑',n:'кресло с обивкой',c:6,x:52,y:82},{id:'gramo',e:'📻',n:'патефон',c:7,x:12,y:68}]}
 };
 var LIA_STAGES = [
- {n:'младенец', e:'🐣', at:0},
+ {n:'младенец', e:'🦁', at:0},
  {n:'ребёнок', e:'🦁', at:10},
  {n:'подросток', e:'🦁', at:25},
  {n:'старший подросток', e:'🦁', at:45},
@@ -204,11 +204,12 @@ function renderLia(){
 /* иконка Лии в городе */
 function liaCitySVG(){
   var st = liaStage();
-  var s = '<g class="liaPet" data-act="lia" transform="translate(500,472)">';
-  s += '<ellipse cx="0" cy="14" rx="22" ry="6" fill="#2E4A22" opacity=".18"/>';
-  s += '<circle cx="0" cy="-6" r="21" fill="#FFF2CF" stroke="#E0B455" stroke-width="2"/>';
-  s += '<text x="0" y="3" text-anchor="middle" font-size="24">' + st.e + '</text>';
-  s += '<text x="0" y="34" text-anchor="middle" class="cityName">Лия</text>';
+  var s = '<g class="liaPet" data-act="lia" transform="translate(500,470)">';
+  s += '<ellipse cx="0" cy="18" rx="24" ry="6" fill="#2E4A22" opacity=".18"/>';
+  s += '<circle cx="0" cy="-6" r="24" fill="#FFE9BC" stroke="#C9891F" stroke-width="2"/>';
+  s += '<text x="0" y="-13" text-anchor="middle" font-size="15">🦁</text>';
+  s += '<text x="0" y="8" text-anchor="middle" font-size="11" font-weight="700" fill="#8A5A12">' + esc(st.n) + '</text>';
+  s += '<text x="0" y="40" text-anchor="middle" class="cityName">Лия</text>';
   s += '</g>';
   return s;
 }
@@ -251,6 +252,7 @@ render = function(){
     return;
   }
   homePrevRender();
+  if(view === 'home'){ var fb = document.getElementById('cityFab'); if(fb) fb.style.display = 'flex'; }
   if(view === 'city'){
     var bar = document.querySelector('.cityBar');
     if(bar && !document.getElementById('citySuns')){
@@ -283,8 +285,9 @@ document.addEventListener('click', function(e){
 (function(){
   var q = String(location.search || '');
   var m = q.match(/demo=house:([a-z]+)/);
+  var hm = q.match(/demo=home/);
   var l = q.match(/demo=lia/);
-  if(!m && !l) return;
+  if(!m && !l && !hm) return;
   if(!state.name){
     state.name = 'Соня'; state.grade = 6;
     state.courses = COURSES.map(function(c){ return c.id; });
@@ -299,7 +302,7 @@ document.addEventListener('click', function(e){
     if(r && !state.city.items[houseId]) state.city.items[houseId] = [r.shop[0].id, r.shop[3].id];
     state.city.spent[houseId] = 0;
     view = 'house';
-  } else { view = 'lia'; }
+  } else if(l){ view = 'lia'; } else { view = 'home'; }
   try{ saveState(); }catch(e){}
   setTimeout(function(){ render(); }, 120);
 })();
